@@ -6,11 +6,15 @@ Recognizer will analyze functions locally and explain which roles they may play.
 
 The analysis must work without an LLM. Start with deterministic rules. Evaluate a conventional classifier only once a labeled corpus makes comparison possible.
 
+See the [development plan](docs/plan.md) for role definitions, developer preferences, evaluation criteria and milestones.
+
 ## The first question
 
 Can we tell the difference between a function that **is declared as a method** and one that **needs its instance**?
 
 ```ts
+type User = { firstName: string, lastName: string }
+
 class Labels {
   constructor(private prefix: string) {}
 
@@ -57,7 +61,7 @@ Use `true`, `false` and `unknown` for boolean facts. Record the scope of each fa
 
 ### How roles should work
 
-Start with predicates, formatters, mappers and delegators. Allow overlap. A boolean return supports a predicate hypothesis, but a function that writes to storage and returns a success flag needs different treatment.
+Start with a formatter rule, then add predicates, mappers and delegators. Allow overlap. A boolean return supports a predicate hypothesis, but a function that writes to storage and returns a success flag needs different treatment.
 
 Treat **utility** as a separate architectural hypothesis. Compare a generic numeric clamp with a tax calculation that embeds a business rate. Both can take primitive inputs and avoid instance state. If the available evidence cannot distinguish them, report uncertainty. Rule scores express how well evidence matches a rule. Reserve probability claims for calibrated models.
 
@@ -81,10 +85,10 @@ Track precision, recall and abstentions per role against reviewed examples. Keep
 
 ## Delivery order
 
-1. **Existing functions** — Define the profile and paired fixtures. Deliver a small TypeScript analysis that reproduces the `Labels` example and explains each observation.
-2. **Behavior** — Follow aliases, data flow and resolved calls. Cover recursion and unresolved dependencies. Explore common operations such as filtering and projection without assuming equivalent behavior across implementations.
-3. **Roles** — Add the first rules, benchmark them and inspect errors in the playground. Expand to validators, factories, handlers and orchestrators as evidence supports them.
-4. **Planned functions** — Accept structured intent, proposed parameters, return types and effect constraints as a partial profile. Leave absent observations unknown. Compare the eventual implementation with the declared intent.
-5. **Integration and experiments** — Let Pointer supply compatible profiles or consume standalone results. Evaluate additional language adapters and trained classifiers independently against the baseline.
+1. **Existing functions** — Reproduce the observations above and test one formatter rule on both source and hand-written profiles.
+2. **Compare approaches** — Expand the reviewed corpus and role definitions. Compare classifiers on the same fixtures.
+3. **Investigate gaps** — Use failures to prioritize deeper behavior analysis or configurable developer preferences. Preserve a reproducible baseline.
+4. **Planned functions** — Evaluate structured intent with incomplete evidence and check the eventual implementation.
+5. **Integration and experiments** — Evaluate Pointer integration, additional languages and conventional trained classifiers independently.
 
-The first milestone is complete when the fixture suite can distinguish declaration form, receiver dependence and parameter use, and the classifier can run on a hand-written profile without loading TypeScript or Pointer.
+The [development plan](docs/plan.md) defines the exit criteria for each experiment.
