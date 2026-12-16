@@ -1,0 +1,48 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { buildCatalog } from '../catalog/build.mjs'
+import { choices, exportData, keyFor, mergeData } from '../web/reviews.js'
+
+const catalog = buildCatalog()
+
+test('catalog has stable, unique, individually addressable cases and explanations', () => {
+  assert.ok(catalog.length >= 48)
+  assert.equal(new Set(catalog.map(c => c.id)).size, catalog.length)
+  assert.deepEqual(buildCatalog(), catalog)
+  for (const c of catalog) {
+    assert.match(c.id, /^[a-z0-9-]+$/)
+    assert.ok(c.rationale && c.group)
+    assert.equal(c.target, c.profile.name)
+    assert.ok(Object.hasOwn(choices, c.expected))
+    assert.ok(Object.hasOwn(choices, c.decision.verdict))
+    assert.ok(c.source.slice(c.profile.span.start, c.profile.span.end))
+  }
+})
+
+const vote = { vote: 'rejected', note: 'Technische ID', updated: '2026-12-16T00:00:00Z' }
+const note = { ...vote, vote: null, note: 'Nur eine Notiz' }
+const [first, second] = catalog
+const reviews = { [keyFor(first)]: vote, [keyFor(second)]: note }
+
+test('export and import preserve votes and open notes without changing the baseline', () => {
+  const data = JSON.parse(JSON.stringify(exportData(catalog, reviews)))
+  assert.equal(data.entries.length, 2)
+  assert.equal(data.entries[0].actual, first.decision.verdict)
+  assert.equal(data.entries[0].expected, first.expected)
+  assert.deepEqual(mergeData(catalog, {}, data), { merged: reviews, added: 2, skipped: 0 })
+  assert.equal(exportData([second], reviews).entries.length, 1)
+})
+test('changed cases and local edits win over imported feedback', () => {
+  const data = exportData(catalog, reviews)
+  const local = { [keyFor(second)]: vote }
+  data.entries[0].version = 'old'
+  assert.deepEqual(mergeData(catalog, local, data), { merged: local, added: 0, skipped: 2 })
+})
+test('invalid imports leave local data intact', () => {
+  const data = exportData(catalog, reviews)
+  data.entries[1].vote = 'constructor'
+  const local = {}
+  assert.throws(() => mergeData(catalog, local, data))
+  assert.throws(() => mergeData(catalog, local, {}))
+  assert.deepEqual(local, {})
+})

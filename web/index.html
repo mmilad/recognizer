@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Funktionskatalog · Recognizer</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#087965"/><path d="M12 10l-6 6 6 6m8-12 6 6-6 6M18 7l-4 18" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Recognizer</div>
+  <div class="section">Funktionskatalog</div>
+  <div class="progress"><span id="progressLabel"></span><progress id="progress" aria-label="Geprüfte Fälle"></progress></div>
+  <button id="import">Importieren</button><input id="file" type="file" hidden accept=".json">
+  <button id="export" class="primary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Feedback exportieren</button>
+</header>
+<div id="alert" role="status" hidden></div>
+<div class="layout">
+  <aside>
+    <div class="filters">
+      <div class="row"><h2>Testfälle <span id="count"></span></h2><button class="link" id="reset">Zurücksetzen</button></div>
+      <input type="search" id="search" placeholder="Funktion suchen …" aria-label="Testfälle suchen">
+      <select id="filter" aria-label="Testfälle filtern"></select>
+    </div>
+    <nav id="list" aria-label="Testfälle"></nav>
+  </aside>
+  <main>
+    <div class="row">
+      <div><div class="eyebrow" id="group"></div><h1 id="title"></h1></div>
+      <div class="pager"><button id="prev" aria-label="Vorheriger Fall" title="Vorheriger Fall">←</button><span id="position"></span><button id="next" aria-label="Nächster Fall" title="Nächster Fall">→</button></div>
+    </div>
+    <div id="empty" hidden>Keine passenden Fälle. Ändere die Suche oder den Filter.</div>
+    <div id="detail">
+      <div class="workspace">
+        <section>
+          <div class="editor">
+            <div class="bar"><span id="lang">TypeScript</span><button id="profile">Profil anzeigen</button></div>
+            <pre id="code"></pre>
+          </div>
+          <div class="facts" id="facts"></div>
+          <h2 class="comparison">Formatter-Erkennung <small id="match"></small></h2>
+          <div class="cards">
+            <article><div class="eyebrow">Erwartung</div><h3 id="expected"></h3><p id="rationale"></p></article>
+            <article><div class="eyebrow">Recognizer · v1</div><h3 id="actual"></h3><p id="reason"></p></article>
+          </div>
+        </section>
+        <section class="review">
+          <div class="eyebrow">Deine Bewertung</div>
+          <h2>Ist das ein Formatter?</h2>
+          <div id="votes" role="group" aria-label="Eigene Einschätzung"></div>
+          <label for="note">Kommentar <span>optional</span></label>
+          <textarea id="note" rows="6" placeholder="Welche Rolle siehst du hier? Was fehlt in der Analyse?"></textarea>
+          <div class="row save"><span id="status" role="status"></span><button class="link" id="clear">Löschen</button></div>
+          <button id="open" class="primary">Nächster offener Fall →</button>
+          <button class="link" id="single">Diesen Fall exportieren</button>
+          <p>Deine Auswahl zählt als Prüfung. Notizen allein bleiben offen. Exportiere dein Feedback als JSON, um es zu teilen.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

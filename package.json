@@ -3,7 +3,9 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "engines": { "node": "^22.18.0 || >=24" },
+  "engines": {
+    "node": "^22.18.0 || >=24"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./classifier": "./src/classifier.ts"
@@ -13,7 +15,8 @@
     "test": "npm run check && node --test test/*.test.mjs",
     "test:classifier": "node --test test/classifier.test.mjs",
     "report": "node test/report.mjs",
-    "analyze": "node analyze.mjs"
+    "analyze": "node analyze.mjs",
+    "serve": "node serve.mjs"
   },
   "dependencies": {
     "typescript": "5.9.3"

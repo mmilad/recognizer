@@ -33,6 +33,19 @@ console.log(result.profile.accesses)
 console.log(result.decision.verdict) // supported
 ```
 
+## Review the function catalog
+
+Run `npm ci` and `npm run serve`, then open [http://127.0.0.1:4173](http://127.0.0.1:4173). The German-language review UI has no build step. The server binds to loopback and analyzes all fixtures once at startup. Restart it after editing the analyzer or catalog. Set `PORT` to change the port.
+
+- Pick a case in the left column. The highlighted lines mark the target function. **Profil anzeigen** reveals the full observations and decision.
+- Compare the proposed human label with the current formatter rule. A diamond marks a disagreement. Use **Abweichungen** to review those cases first.
+- Choose **Ja**, **Nein** or **Unklar** to record your own formatter label. Add a comment to explain a different role or a missed observation. Notes alone leave the case open.
+- **Feedback exportieren** downloads all current reviews. **Diesen Fall exportieren** downloads only the selected review. The JSON includes source snippets, expected and actual decisions, votes and notes. Share it manually or use **Importieren** in another browser.
+
+Feedback stays in local storage for this browser, host and port. Export before clearing browser data or changing the code or classifier. Imports skip existing local reviews and incompatible case versions. Reviews never change the rule or the fixture expectations.
+
+The catalog combines the 12 regression cases with 36 exploratory examples in [catalog/fixtures.mjs](catalog/fixtures.mjs). The additional labels are hypotheses for discussion. Differences are deliberately visible and do not fail the regression suite. The catalog is too small and selective to estimate accuracy.
+
 ## Reading a result
 
 - **supported** means the observed returns compose a string using a parameter or receiver, via a template or a string-typed `+`. This is a formatter candidate. Building a URL or query can have the same shape.
