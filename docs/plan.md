@@ -1,6 +1,6 @@
 # Recognizer development plan
 
-**Status** · Design reviewed, implementation pending. This document defines the first experiment and the conditions for changing course. The README gives the overview.
+**Status** · M1 prototype available. Run `npm run report` to inspect the paired examples. M2 and later experiments remain proposals. This document defines the first experiment and the conditions for changing course. The README gives the overview.
 
 ## What we want to learn
 

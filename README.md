@@ -1,10 +1,47 @@
 # Recognizer
 
-**Design proposal · Planning only**
+**M1 proof of concept** · Local TypeScript function analysis, with a single deterministic formatter rule.
 
-Recognizer will analyze functions locally and explain which roles they may play. The first target is existing TypeScript code. Later, the same classifier should help evaluate proposed functions before anyone writes their bodies.
+Recognizer distinguishes how a function is declared from how it uses its receiver and parameters. Run it on a single TypeScript file or pass a hand-written profile to the classifier. The analyzer never executes the input. No LLM, server, database or Pointer installation is required.
 
-The analysis must work without an LLM. Start with deterministic rules. Evaluate a conventional classifier only once a labeled corpus makes comparison possible.
+## Try it
+
+Use Node.js 22.18+ on the 22.x line or Node.js 24+ with native TypeScript stripping enabled. From the repository root run
+
+```sh
+npm ci
+npm run analyze
+npm run report
+npm test
+```
+
+The default demo reads [examples/labels.ts](examples/labels.ts). The report compares reviewed expectations with observed accesses, source spans and formatter decisions. The tests include type checking, profile-only rules, extraction and CLI checks.
+
+```sh
+npm run analyze -- path/to/file.ts
+npm run --silent analyze -- path/to/file.ts --json
+npm run test:classifier
+```
+
+Use `-` as the file argument to read stdin. To try the rule in isolation, import `classify` from `./src/classifier.ts`. That entry point has no runtime imports. To analyze source in a local script use
+
+```js
+import { analyze } from './src/index.ts'
+
+const [result] = analyze('const greet = (name: string) => "Hi " + name')
+console.log(result.profile.accesses)
+console.log(result.decision.verdict) // supported
+```
+
+## Reading a result
+
+- **supported** means the observed returns compose a string using a parameter or receiver, via a template or a string-typed `+`. This is a formatter candidate. Building a URL or query can have the same shape.
+- **rejected** covers counterexamples such as directly returning a field, a constant or numeric addition.
+- **undecided** covers insufficient evidence, including missing returns, opaque calls and mixed positive and negative returns.
+
+The profile describes direct syntax. A nested arrow gets its own profile and the enclosing callable records the receiver capture separately. An ordinary nested function has its own receiver. The `receiver` field describes binding, while `accesses` and `receiverCaptures` show actual observed use. IDs and spans refer to the current source, with zero-based UTF-16 offsets and exclusive ends.
+
+**Limits** · Single .ts input, no imported files, standard library resolution or project settings. Syntax errors fail the run. Semantic diagnostics are not validated. Analysis covers explicit returns, direct parameter references and common direct accesses. Local aliases, indirect effects, captured outer parameters, complex destructuring and control-flow reachability are outside this prototype. Absence of a recorded access cannot prove a refactor safe. Utility classification, personalization and planned functions remain future experiments.
 
 See the [development plan](docs/plan.md) for role definitions, developer preferences, evaluation criteria and milestones.
 
@@ -37,7 +74,7 @@ class Labels {
 
 The lack of direct receiver use makes `fullName` worth inspecting. It does not establish that the method can safely move, that property access is pure, or that a generic utility would be appropriate. An interface or an override could require the current shape. Choosing a file or module belongs to a later design decision that needs project context and the reason for the change.
 
-## Independent analysis pipeline
+## Target analysis pipeline
 
 Build and test Recognizer in this repository. Pointer can consume it as a library. The core must run without Pointer, a database, a server or a network connection.
 
@@ -85,7 +122,7 @@ Track precision, recall and abstentions per role against reviewed examples. Keep
 
 ## Delivery order
 
-1. **Existing functions** — Reproduce the observations above and test one formatter rule on both source and hand-written profiles.
+1. **Existing functions (M1 prototype available)** — Reproduce the observations above and test one formatter rule on both source and hand-written profiles.
 2. **Compare approaches** — Expand the reviewed corpus and role definitions. Compare classifiers on the same fixtures.
 3. **Investigate gaps** — Use failures to prioritize deeper behavior analysis or configurable developer preferences. Preserve a reproducible baseline.
 4. **Planned functions** — Evaluate structured intent with incomplete evidence and check the eventual implementation.
