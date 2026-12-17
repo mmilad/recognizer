@@ -1,0 +1,872 @@
+[
+  {
+    "id": "is-empty",
+    "target": "isEmpty",
+    "group": "Predicates",
+    "labels": "predicate",
+    "note": "An empty collection is a condition, even when length is numeric.",
+    "source": "const isEmpty = (items: Item[]) => items.length === 0"
+  },
+  {
+    "id": "within",
+    "target": "within",
+    "group": "Predicates",
+    "labels": "predicate",
+    "note": "Both bounds participate in a single membership test.",
+    "source": "function within(n: number, min: number, max: number) {\n  return n >= min && n <= max\n}"
+  },
+  {
+    "id": "has-access",
+    "target": "hasAccess",
+    "group": "Predicates",
+    "labels": "predicate",
+    "note": "The result answers a permissions question.",
+    "source": "const hasAccess = (user: User) => user.roles.includes(\"admin\")"
+  },
+  {
+    "id": "same-id",
+    "target": "sameId",
+    "group": "Predicates",
+    "labels": "predicate",
+    "note": "This tests identity without returning either object.",
+    "source": "const sameId = (a: Row, b: Row) => a.id === b.id"
+  },
+  {
+    "id": "is-ready",
+    "target": "isReady",
+    "group": "Predicates",
+    "labels": "predicate",
+    "note": "A negated flag is still a boolean test.",
+    "source": "class Queue {\n  busy = false\n  isReady() {\n    return !this.busy\n  }\n}"
+  },
+  {
+    "id": "valid-slug",
+    "target": "validSlug",
+    "group": "Predicates",
+    "labels": "predicate validator",
+    "note": "The regular expression states the accepted slug syntax and returns a decision.",
+    "source": "const validSlug = (slug: string) => /^[a-z-]+$/.test(slug)"
+  },
+  {
+    "id": "has-stock",
+    "target": "hasStock",
+    "group": "Predicates",
+    "labels": "predicate",
+    "note": "An existential test stops at the first positive quantity.",
+    "source": "const hasStock = (rows: Stock[]) =>\n  rows.some((row) => row.quantity > 0)"
+  },
+  {
+    "id": "all-paid",
+    "target": "allPaid",
+    "group": "Predicates",
+    "labels": "predicate",
+    "note": "The callback supplies the test for the whole collection.",
+    "source": "const allPaid = (orders: Order[]) => orders.every((o) => o.paid)"
+  },
+  {
+    "id": "contains",
+    "target": "contains",
+    "group": "Predicates",
+    "labels": "predicate",
+    "note": "A set membership check answers a question about the supplied key.",
+    "source": "function contains(ids: Set<string>, key: string) {\n  return ids.has(key)\n}"
+  },
+  {
+    "id": "is-present",
+    "target": "isPresent",
+    "group": "Predicates",
+    "labels": "predicate",
+    "note": "The type guard also narrows the caller’s view of the input.",
+    "source": "function isPresent(x: unknown): x is string {\n  return typeof x === \"string\"\n}"
+  },
+  {
+    "id": "positive",
+    "target": "positive",
+    "group": "Validation",
+    "labels": "validator",
+    "note": "Invalid numbers raise an exception. Valid numbers pass through.",
+    "source": "function positive(n: number) {\n  if (n <= 0) throw Error(\"Positive number required\")\n  return n\n}"
+  },
+  {
+    "id": "assert-session",
+    "target": "assertSession",
+    "group": "Validation",
+    "labels": "validator",
+    "note": "The guard prevents work without an active session.",
+    "source": "function assertSession(s?: Session) {\n  if (!s) throw Error(\"Sign in\")\n}"
+  },
+  {
+    "id": "check-range",
+    "target": "checkRange",
+    "group": "Validation",
+    "labels": "validator",
+    "note": "Two bounds yield distinct rejection paths.",
+    "source": "function checkRange(x: number) {\n  if (x < 0) throw Error(\"Low\")\n  if (x > 10) throw Error(\"High\")\n}"
+  },
+  {
+    "id": "require-id",
+    "target": "requireId",
+    "group": "Validation",
+    "labels": "validator selector",
+    "note": "The guard checks the field before exposing it.",
+    "source": "function requireId(row: Row) {\n  if (!row.id) throw Error(\"No ID\")\n  return row.id\n}"
+  },
+  {
+    "id": "check-port",
+    "target": "checkPort",
+    "group": "Validation",
+    "labels": "predicate validator",
+    "note": "A boolean contract describes a valid TCP port range.",
+    "source": "const checkPort = (p: number) =>\n  Number.isInteger(p) && p > 0 && p <= 65535"
+  },
+  {
+    "id": "validate-email",
+    "target": "validateEmail",
+    "group": "Validation",
+    "labels": "validator",
+    "note": "A nullable error message communicates the validation result.",
+    "source": "const validateEmail = (email: string) =>\n  email.includes(\"@\") ? null : \"Invalid email\""
+  },
+  {
+    "id": "parse-age",
+    "target": "parseAge",
+    "group": "Validation",
+    "labels": "validator transformer",
+    "note": "This parses input and rejects nonnumeric results.",
+    "source": "function parseAge(raw: string) {\n  const n = Number(raw)\n  if (!Number.isFinite(n)) throw Error(\"Invalid age\")\n  return n\n}"
+  },
+  {
+    "id": "validate-order",
+    "target": "validateOrder",
+    "group": "Validation",
+    "labels": "validator",
+    "note": "Returning a list of violations is another validation contract.",
+    "source": "function validateOrder(o: Order) {\n  const errors: string[] = []\n  if (!o.items.length) errors.push(\"Empty\")\n  return errors\n}"
+  },
+  {
+    "id": "assert-owner",
+    "target": "assertOwner",
+    "group": "Validation",
+    "labels": "validator",
+    "note": "This checks a caller against an instance constraint.",
+    "source": "class Resource {\n  owner = 42\n  assertOwner(id: number) {\n    if (id !== this.owner) throw Error(\"Forbidden\")\n  }\n}"
+  },
+  {
+    "id": "fail",
+    "target": "fail",
+    "group": "Validation",
+    "labels": "",
+    "note": "An unconditional exception has no condition to validate.",
+    "source": "function fail(message: string): never {\n  throw Error(message)\n}"
+  },
+  {
+    "id": "city",
+    "target": "city",
+    "group": "Selection",
+    "labels": "selector",
+    "note": "The nested field is returned as stored.",
+    "source": "const city = (u: User) => u.address.city"
+  },
+  {
+    "id": "last",
+    "target": "last",
+    "group": "Selection",
+    "labels": "selector",
+    "note": "Index arithmetic locates the result without transforming the selected value.",
+    "source": "function last<T>(xs: T[]) {\n  return xs[xs.length - 1]\n}"
+  },
+  {
+    "id": "by-key",
+    "target": "byKey",
+    "group": "Selection",
+    "labels": "selector",
+    "note": "The key selects an existing value dynamically.",
+    "source": "const byKey = (map: Record<string, Item>, key: string) =>\n  map[key]"
+  },
+  {
+    "id": "current-user",
+    "target": "currentUser",
+    "group": "Selection",
+    "labels": "selector",
+    "note": "An optional chain can return an existing user or undefined.",
+    "source": "const currentUser = (s?: Session) => s?.user"
+  },
+  {
+    "id": "find-open",
+    "target": "findOpen",
+    "group": "Selection",
+    "labels": "selector",
+    "note": "The callback is a predicate. The outer function selects a matching ticket.",
+    "source": "const findOpen = (tickets: Ticket[]) =>\n  tickets.find((t) => t.open)"
+  },
+  {
+    "id": "primary",
+    "target": "primary",
+    "group": "Selection",
+    "labels": "selector",
+    "note": "The getter exposes the first stored address.",
+    "source": "class Book {\n  addresses: Address[] = []\n  get primary() {\n    return this.addresses[0]\n  }\n}"
+  },
+  {
+    "id": "pluck",
+    "target": "pluck",
+    "group": "Selection",
+    "labels": "selector",
+    "note": "Destructuring is another way to select an existing field.",
+    "source": "function pluck({ id }: Row) {\n  return id\n}"
+  },
+  {
+    "id": "preferred",
+    "target": "preferred",
+    "group": "Selection",
+    "labels": "selector",
+    "note": "Both alternatives already exist on the input.",
+    "source": "const preferred = (p: Person) => p.nickname ?? p.name"
+  },
+  {
+    "id": "select-enabled",
+    "target": "selectEnabled",
+    "group": "Selection",
+    "labels": "selector ?predicate",
+    "note": "This exposes a boolean flag. Whether it also expresses a domain test depends on usage.",
+    "source": "const selectEnabled = (cfg: { enabled: boolean }) => cfg.enabled"
+  },
+  {
+    "id": "identity-fn",
+    "target": "identityFn",
+    "group": "Selection",
+    "labels": "",
+    "note": "Returning the entire input unchanged does not select a part.",
+    "source": "function identityFn<T>(x: T) {\n  return x\n}"
+  },
+  {
+    "id": "to-card",
+    "target": "toCard",
+    "group": "Mapping",
+    "labels": "mapper transformer",
+    "note": "Selects and renames two fields for a card.",
+    "source": "const toCard = (p: Product) => ({\n  title: p.name,\n  value: p.price,\n})"
+  },
+  {
+    "id": "to-pair",
+    "target": "toPair",
+    "group": "Mapping",
+    "labels": "mapper transformer",
+    "note": "A tuple changes the representation of the coordinates.",
+    "source": "const toPair = (p: Point) => [p.x, p.y]"
+  },
+  {
+    "id": "to-names",
+    "target": "toNames",
+    "group": "Mapping",
+    "labels": "mapper transformer",
+    "note": "The mapping callback selects a name for each row.",
+    "source": "const toNames = (people: Person[]) => people.map((p) => p.name)"
+  },
+  {
+    "id": "to-public",
+    "target": "toPublic",
+    "group": "Mapping",
+    "labels": "mapper transformer",
+    "note": "The public view omits private fields.",
+    "source": "function toPublic(row: Account) {\n  return { id: row.id, handle: row.username }\n}"
+  },
+  {
+    "id": "with-status",
+    "target": "withStatus",
+    "group": "Mapping",
+    "labels": "mapper transformer",
+    "note": "A copy gains a derived status while the input stays intact.",
+    "source": "const withStatus = (r: RecordRow) => ({ ...r, status: \"new\" })"
+  },
+  {
+    "id": "to-options",
+    "target": "toOptions",
+    "group": "Mapping",
+    "labels": "mapper transformer",
+    "note": "Each item becomes a label and value record.",
+    "source": "const toOptions = (rows: Row[]) =>\n  rows.map((r) => ({ value: r.id, label: r.name }))"
+  },
+  {
+    "id": "to-address",
+    "target": "toAddress",
+    "group": "Mapping",
+    "labels": "mapper transformer",
+    "note": "Nested properties become a flat record.",
+    "source": "const toAddress = (u: User) => ({\n  city: u.address.city,\n  zip: u.address.zip,\n})"
+  },
+  {
+    "id": "to-receipt",
+    "target": "toReceipt",
+    "group": "Mapping",
+    "labels": "mapper transformer",
+    "note": "The returned record includes a computed amount. Calculation is a step inside mapping.",
+    "source": "const toReceipt = (o: Order) => ({\n  id: o.id,\n  total: o.price * o.count,\n})"
+  },
+  {
+    "id": "from-entries",
+    "target": "fromEntries",
+    "group": "Mapping",
+    "labels": "mapper transformer",
+    "note": "Key and value pairs become a lookup table.",
+    "source": "const fromEntries = (entries: Entry[]) =>\n  Object.fromEntries(entries)"
+  },
+  {
+    "id": "to-tags",
+    "target": "toTags",
+    "group": "Mapping",
+    "labels": "mapper transformer",
+    "note": "A loop can implement a map without calling Array.map.",
+    "source": "function toTags(rows: Row[]) {\n  const out = []\n  for (const row of rows) out.push(row.tag)\n  return out\n}"
+  },
+  {
+    "id": "make-session",
+    "target": "makeSession",
+    "group": "Construction",
+    "labels": "factory",
+    "note": "The constructor allocates a fresh session.",
+    "source": "const makeSession = (id: string) => new Session(id)"
+  },
+  {
+    "id": "empty-cart",
+    "target": "emptyCart",
+    "group": "Construction",
+    "labels": "factory",
+    "note": "Every invocation creates a distinct empty cart.",
+    "source": "function emptyCart() {\n  return { items: [], total: 0 }\n}"
+  },
+  {
+    "id": "create-button",
+    "target": "createButton",
+    "group": "Construction",
+    "labels": "factory",
+    "note": "The new control receives a default state.",
+    "source": "const createButton = (label: string) => ({\n  label,\n  disabled: false,\n})"
+  },
+  {
+    "id": "make-adder",
+    "target": "makeAdder",
+    "group": "Construction",
+    "labels": "factory",
+    "note": "The returned closure performs arithmetic. The outer call constructs the closure.",
+    "source": "const makeAdder = (n: number) => (x: number) => x + n"
+  },
+  {
+    "id": "allocate",
+    "target": "allocate",
+    "group": "Construction",
+    "labels": "factory",
+    "note": "A fresh buffer is the primary product.",
+    "source": "function allocate(size: number) {\n  return new Uint8Array(size)\n}"
+  },
+  {
+    "id": "default-user",
+    "target": "defaultUser",
+    "group": "Construction",
+    "labels": "factory",
+    "note": "The static method creates a guest instance.",
+    "source": "class Account {\n  static defaultUser() {\n    return new Account()\n  }\n}"
+  },
+  {
+    "id": "make-matcher",
+    "target": "makeMatcher",
+    "group": "Construction",
+    "labels": "factory",
+    "note": "The result is a configured predicate to invoke later.",
+    "source": "function makeMatcher(id: string) {\n  return function matches(row: Row) {\n    return row.id === id\n  }\n}"
+  },
+  {
+    "id": "empty-queue",
+    "target": "emptyQueue",
+    "group": "Construction",
+    "labels": "factory",
+    "note": "The empty array is allocated once per call.",
+    "source": "const emptyQueue = () => []"
+  },
+  {
+    "id": "shared",
+    "target": "shared",
+    "group": "Construction",
+    "labels": "",
+    "note": "Every call returns the same module object.",
+    "source": "const cache = {}\nfunction shared() {\n  return cache\n}"
+  },
+  {
+    "id": "create-range",
+    "target": "createRange",
+    "group": "Construction",
+    "labels": "factory",
+    "note": "The result groups independent arguments into a new interval.",
+    "source": "const createRange = (from: number, to: number) => ({ from, to })"
+  },
+  {
+    "id": "area",
+    "target": "area",
+    "group": "Calculation",
+    "labels": "calculator",
+    "note": "Multiplication yields a numeric area.",
+    "source": "const area = (w: number, h: number) => w * h"
+  },
+  {
+    "id": "celsius",
+    "target": "celsius",
+    "group": "Calculation",
+    "labels": "calculator transformer",
+    "note": "The numeric result expresses a temperature in a different unit.",
+    "source": "const celsius = (f: number) => ((f - 32) * 5) / 9"
+  },
+  {
+    "id": "discount",
+    "target": "discount",
+    "group": "Calculation",
+    "labels": "calculator",
+    "note": "The formula applies the discount rate.",
+    "source": "function discount(price: number, rate: number) {\n  return price * (1 - rate)\n}"
+  },
+  {
+    "id": "clamp",
+    "target": "clamp",
+    "group": "Calculation",
+    "labels": "calculator",
+    "note": "Nested Math operations constrain a number to a range.",
+    "source": "const clamp = (x: number, min: number, max: number) =>\n  Math.min(max, Math.max(min, x))"
+  },
+  {
+    "id": "average",
+    "target": "average",
+    "group": "Calculation",
+    "labels": "calculator",
+    "note": "The two numbers contribute equally to the mean.",
+    "source": "const average = (a: number, b: number) => (a + b) / 2"
+  },
+  {
+    "id": "remaining",
+    "target": "remaining",
+    "group": "Calculation",
+    "labels": "calculator",
+    "note": "The result is derived from quota and consumption.",
+    "source": "const remaining = (x: Plan) => x.limit - x.used"
+  },
+  {
+    "id": "squared",
+    "target": "squared",
+    "group": "Calculation",
+    "labels": "calculator",
+    "note": "Exponentiation transforms the numeric input into its square.",
+    "source": "const squared = (x: number) => x ** 2"
+  },
+  {
+    "id": "pages",
+    "target": "pages",
+    "group": "Calculation",
+    "labels": "calculator",
+    "note": "Division and rounding determine the page count.",
+    "source": "function pages(total: number, size: number) {\n  return Math.ceil(total / size)\n}"
+  },
+  {
+    "id": "sum-prices",
+    "target": "sumPrices",
+    "group": "Calculation",
+    "labels": "calculator",
+    "note": "The callback accumulates numeric prices into a total.",
+    "source": "const sumPrices = (items: Item[]) =>\n  items.reduce((sum, item) => sum + item.price, 0)"
+  },
+  {
+    "id": "balance",
+    "target": "balance",
+    "group": "Calculation",
+    "labels": "calculator",
+    "note": "The result depends on mutable instance fields.",
+    "source": "class Wallet {\n  credit = 0\n  debit = 0\n  balance() {\n    return this.credit - this.debit\n  }\n}"
+  },
+  {
+    "id": "load-order",
+    "target": "loadOrder",
+    "group": "Delegation",
+    "labels": "delegator",
+    "note": "The repository receives the original ID and owns the lookup.",
+    "source": "const loadOrder = (id: string) => orders.get(id)"
+  },
+  {
+    "id": "relay",
+    "target": "relay",
+    "group": "Delegation",
+    "labels": "delegator",
+    "note": "The caller supplies both the operation and its input.",
+    "source": "function relay(fn: Callback, data: Data) {\n  return fn(data)\n}"
+  },
+  {
+    "id": "send",
+    "target": "send",
+    "group": "Delegation",
+    "labels": "delegator",
+    "note": "The receiver supplies the dependency that handles the message.",
+    "source": "class Channel {\n  send(m: Message) {\n    return this.transport.send(m)\n  }\n}"
+  },
+  {
+    "id": "read-async",
+    "target": "readAsync",
+    "group": "Delegation",
+    "labels": "delegator",
+    "note": "Awaiting a single forwarded result preserves the delegated operation.",
+    "source": "async function readAsync(key: string) {\n  return await store.read(key)\n}"
+  },
+  {
+    "id": "health",
+    "target": "health",
+    "group": "Delegation",
+    "labels": "delegator",
+    "note": "This forwards a zero-argument call unchanged.",
+    "source": "const health = () => service.ping()"
+  },
+  {
+    "id": "emit",
+    "target": "emit",
+    "group": "Delegation",
+    "labels": "delegator",
+    "note": "The call is forwarded for its side effect, without a return value.",
+    "source": "function emit(event: Event) {\n  bus.publish(event)\n}"
+  },
+  {
+    "id": "forward-all",
+    "target": "forwardAll",
+    "group": "Delegation",
+    "labels": "delegator",
+    "note": "A spread forwards the entire argument list.",
+    "source": "function forwardAll(...args: unknown[]) {\n  return handler(...args)\n}"
+  },
+  {
+    "id": "load-by-user",
+    "target": "loadByUser",
+    "group": "Delegation",
+    "labels": "delegator",
+    "note": "Only a property is forwarded. The lookup is still delegated.",
+    "source": "const loadByUser = (u: User) => users.load(u.id)"
+  },
+  {
+    "id": "double-result",
+    "target": "doubleResult",
+    "group": "Delegation",
+    "labels": "calculator",
+    "note": "The returned value is postprocessed, so this is more than forwarding.",
+    "source": "const doubleResult = (x: number) => service.compute(x) * 2"
+  },
+  {
+    "id": "wrap-result",
+    "target": "wrapResult",
+    "group": "Delegation",
+    "labels": "factory",
+    "note": "The wrapper constructs an envelope around the external result.",
+    "source": "const wrapResult = (x: Input) => ({ result: run(x) })"
+  },
+  {
+    "id": "trim",
+    "target": "trim",
+    "group": "Transformations",
+    "labels": "transformer",
+    "note": "Surrounding whitespace is removed.",
+    "source": "const trim = (s: string) => s.trim()"
+  },
+  {
+    "id": "canonical",
+    "target": "canonical",
+    "group": "Transformations",
+    "labels": "transformer",
+    "note": "The case and whitespace conventions normalize a key.",
+    "source": "const canonical = (key: string) => key.trim().toLowerCase()"
+  },
+  {
+    "id": "mask",
+    "target": "mask",
+    "group": "Transformations",
+    "labels": "transformer",
+    "note": "The replacement redacts digits.",
+    "source": "const mask = (s: string) => s.replace(/[0-9]/g, \"*\")"
+  },
+  {
+    "id": "split-lines",
+    "target": "splitLines",
+    "group": "Transformations",
+    "labels": "transformer",
+    "note": "The text becomes a sequence of lines.",
+    "source": "const splitLines = (s: string) => s.split(\"\\\\n\")"
+  },
+  {
+    "id": "unique",
+    "target": "unique",
+    "group": "Transformations",
+    "labels": "transformer",
+    "note": "Deduplication changes the collection while preserving the original values.",
+    "source": "const unique = (xs: string[]) => [...new Set(xs)]"
+  },
+  {
+    "id": "active-only",
+    "target": "activeOnly",
+    "group": "Transformations",
+    "labels": "transformer",
+    "note": "This filters a collection. The nested callback makes the boolean decision.",
+    "source": "const activeOnly = (users: User[]) =>\n  users.filter((u) => u.active)"
+  },
+  {
+    "id": "flatten",
+    "target": "flatten",
+    "group": "Transformations",
+    "labels": "transformer",
+    "note": "Removing a nesting level changes the collection shape.",
+    "source": "const flatten = (lists: number[][]) => lists.flat()"
+  },
+  {
+    "id": "suffix",
+    "target": "suffix",
+    "group": "Transformations",
+    "labels": "transformer",
+    "note": "Slicing retains part of a string.",
+    "source": "const suffix = (s: string) => s.slice(-4)"
+  },
+  {
+    "id": "decode",
+    "target": "decode",
+    "group": "Transformations",
+    "labels": "transformer",
+    "note": "Deserialization converts transport text into a runtime value.",
+    "source": "const decode = (s: string) => JSON.parse(s)"
+  },
+  {
+    "id": "to-upper",
+    "target": "toUpper",
+    "group": "Transformations",
+    "labels": "transformer",
+    "note": "Uppercasing changes text without evidence of a display purpose.",
+    "source": "const toUpper = (s: string) => s.toUpperCase()"
+  },
+  {
+    "id": "checkout",
+    "target": "checkout",
+    "group": "Workflows",
+    "labels": "orchestrator",
+    "note": "The payment depends on the reservation. Both operations belong to one workflow.",
+    "source": "async function checkout(cart: Cart) {\n  const hold = await reserve(cart)\n  return await pay(hold)\n}"
+  },
+  {
+    "id": "publish",
+    "target": "publish",
+    "group": "Workflows",
+    "labels": "orchestrator",
+    "note": "Persistence and notification are distinct steps.",
+    "source": "function publish(post: Post) {\n  save(post)\n  notify(post.id)\n}"
+  },
+  {
+    "id": "register",
+    "target": "register",
+    "group": "Workflows",
+    "labels": "orchestrator",
+    "note": "The account must exist before sending the invitation.",
+    "source": "async function register(data: Input) {\n  const u = await createUser(data)\n  await invite(u)\n  return u\n}"
+  },
+  {
+    "id": "sync",
+    "target": "sync",
+    "group": "Workflows",
+    "labels": "orchestrator",
+    "note": "Remote data is passed to the local store.",
+    "source": "async function sync(id: string) {\n  const row = await remote.get(id)\n  return local.put(row)\n}"
+  },
+  {
+    "id": "dashboard",
+    "target": "dashboard",
+    "group": "Workflows",
+    "labels": "orchestrator",
+    "note": "Independent requests are joined into a single asynchronous result.",
+    "source": "const dashboard = (id: string) =>\n  Promise.all([loadUser(id), loadFeed(id)])"
+  },
+  {
+    "id": "cancel",
+    "target": "cancel",
+    "group": "Workflows",
+    "labels": "orchestrator",
+    "note": "An early exit prevents two coordinated side effects.",
+    "source": "function cancel(order: Order) {\n  if (order.paid) return\n  release(order)\n  archive(order)\n}"
+  },
+  {
+    "id": "deliver",
+    "target": "deliver",
+    "group": "Workflows",
+    "labels": "orchestrator",
+    "note": "This coordinates delivery and recovery on failure.",
+    "source": "async function deliver(m: Mail) {\n  try {\n    await send(m)\n  } catch {\n    await queue(m)\n  }\n}"
+  },
+  {
+    "id": "import-rows",
+    "target": "importRows",
+    "group": "Workflows",
+    "labels": "orchestrator",
+    "note": "Parsing precedes validation and storage.",
+    "source": "function importRows(raw: string) {\n  const rows = parse(raw)\n  check(rows)\n  return save(rows)\n}"
+  },
+  {
+    "id": "route",
+    "target": "route",
+    "group": "Workflows",
+    "labels": "orchestrator",
+    "note": "The dispatcher chooses one of two handlers.",
+    "source": "function route(e: Event) {\n  if (e.local) return handleLocal(e)\n  return handleRemote(e)\n}"
+  },
+  {
+    "id": "load-and-cache",
+    "target": "loadAndCache",
+    "group": "Workflows",
+    "labels": "orchestrator",
+    "note": "The function checks a cache and fills it after a miss.",
+    "source": "async function loadAndCache(id: string) {\n  const hit = cache.get(id)\n  if (hit) return hit\n  const row = await fetchRow(id)\n  cache.set(id, row)\n  return row\n}"
+  },
+  {
+    "id": "save-and-label",
+    "target": "saveAndLabel",
+    "group": "Design pitfalls",
+    "labels": "formatter transformer orchestrator",
+    "note": "This combines persistence and presentation. Splitting them could make the formatter easier to test.",
+    "source": "function saveAndLabel(u: User) {\n  repo.save(u)\n  audit(u)\n  return \"Saved \" + u.name\n}"
+  },
+  {
+    "id": "mutating-predicate",
+    "target": "mutatingPredicate",
+    "group": "Design pitfalls",
+    "labels": "",
+    "note": "The boolean signals command success. The write makes this a poor query API.",
+    "source": "function mutatingPredicate(u: User) {\n  u.active = true\n  return true\n}"
+  },
+  {
+    "id": "hidden-clock",
+    "target": "hiddenClock",
+    "group": "Design pitfalls",
+    "labels": "predicate",
+    "note": "The answer depends on the current time. Injecting a clock would improve reproducibility.",
+    "source": "const hiddenClock = (expires: number) => Date.now() > expires"
+  },
+  {
+    "id": "global-counter",
+    "target": "globalCounter",
+    "group": "Design pitfalls",
+    "labels": "calculator",
+    "note": "The increment introduces shared state into a numeric calculation.",
+    "source": "let count = 0\nfunction globalCounter(n: number) {\n  count++\n  return n * count\n}"
+  },
+  {
+    "id": "overloaded",
+    "target": "overloaded",
+    "group": "Design pitfalls",
+    "labels": "validator calculator orchestrator",
+    "note": "Validation, logging and a business formula share one function.",
+    "source": "function overloaded(x: number) {\n  if (x < 0) throw Error(\"Invalid\")\n  audit(x)\n  log(x)\n  return x * 1.2\n}"
+  },
+  {
+    "id": "price-label",
+    "target": "priceLabel",
+    "group": "Design pitfalls",
+    "labels": "formatter transformer",
+    "note": "The amount is calculated inside presentation logic. The rounding policy deserves a test.",
+    "source": "const priceLabel = (p: Product) =>\n  \"$\" + (p.cost * 1.2).toFixed(2)"
+  },
+  {
+    "id": "silent-failure",
+    "target": "silentFailure",
+    "group": "Design pitfalls",
+    "labels": "?delegator",
+    "note": "Swallowing every error changes the contract of an otherwise simple wrapper.",
+    "source": "function silentFailure(id: string) {\n  try {\n    return fetchOne(id)\n  } catch {\n    return null\n  }\n}"
+  },
+  {
+    "id": "unknown-pipeline",
+    "target": "unknownPipeline",
+    "group": "Design pitfalls",
+    "labels": "?orchestrator ?transformer",
+    "note": "Two nested opaque calls might transform data or coordinate services. Check the dependencies.",
+    "source": "const unknownPipeline = (x: Input) => second(first(x))"
+  },
+  {
+    "id": "guarded-name",
+    "target": "guardedName",
+    "group": "Design pitfalls",
+    "labels": "validator formatter transformer",
+    "note": "The method enforces a precondition and produces a greeting.",
+    "source": "function guardedName(name: string) {\n  if (!name) throw Error(\"Missing\")\n  return \"Hello \" + name\n}"
+  },
+  {
+    "id": "render-list",
+    "target": "renderList",
+    "group": "Design pitfalls",
+    "labels": "formatter transformer",
+    "note": "Joining values with a readable separator creates display text.",
+    "source": "const renderList = (names: string[]) => names.join(\", \")"
+  },
+  {
+    "id": "mixed-mode",
+    "target": "mixedMode",
+    "group": "Design pitfalls",
+    "labels": "?formatter ?transformer",
+    "note": "A flag switches between a raw value and display text. A split API would clarify the return type.",
+    "source": "const mixedMode = (n: number, raw: boolean) =>\n  raw ? n : n + \" kg\""
+  },
+  {
+    "id": "reset-and-read",
+    "target": "resetAndRead",
+    "group": "Design pitfalls",
+    "labels": "selector",
+    "note": "Reading the ID also resets a flag. Keep the write visible to callers.",
+    "source": "function resetAndRead(s: State) {\n  s.dirty = false\n  return s.id\n}"
+  },
+  {
+    "id": "repo-span",
+    "group": "Recognizer source",
+    "target": "span",
+    "labels": "mapper transformer",
+    "note": "Converts a compiler node to a portable source range. A method call supplies the starting offset.",
+    "source": "export function span(node: ts.Node): Span {\n  return { start: node.getStart(), end: node.end }\n}",
+    "origin": "src/returns.ts @ 34b4ee6"
+  },
+  {
+    "id": "repo-unwrap",
+    "group": "Recognizer source",
+    "target": "unwrap",
+    "labels": "transformer",
+    "note": "Peels syntax wrappers from an expression until the inner expression is exposed.",
+    "source": "function unwrap(node: ts.Expression): ts.Expression {\n  while (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) ||\n         ts.isNonNullExpression(node) || ts.isSatisfiesExpression(node) ||\n         ts.isTypeAssertionExpression(node)) node = node.expression\n  return node\n}",
+    "origin": "src/returns.ts @ 34b4ee6"
+  },
+  {
+    "id": "repo-callable",
+    "group": "Recognizer source",
+    "target": "callable",
+    "labels": "predicate",
+    "note": "A type guard identifies a function with a body. The compiler API supplies part of the test.",
+    "source": "function callable(node: ts.Node): node is Callable {\n  return ts.isFunctionLike(node) && 'body' in node && !!node.body\n}",
+    "origin": "src/adapter.ts @ 34b4ee6"
+  },
+  {
+    "id": "repo-kindof",
+    "group": "Recognizer source",
+    "target": "kindOf",
+    "labels": "transformer",
+    "note": "This function converts AST categories into portable names. These are internal identifiers.",
+    "source": "function kindOf(fn: Callable): Profile['kind'] {\n  if (ts.isArrowFunction(fn)) return 'arrow'\n  if (ts.isFunctionExpression(fn)) return 'expression'\n  if (ts.isConstructorDeclaration(fn)) return 'constructor'\n  if (ts.isGetAccessor(fn)) return 'getter'\n  if (ts.isSetAccessor(fn)) return 'setter'\n  return ts.isMethodDeclaration(fn) ? 'method' : 'function'\n}",
+    "origin": "src/adapter.ts @ 34b4ee6"
+  },
+  {
+    "id": "repo-keyfor",
+    "group": "Recognizer source",
+    "target": "keyFor",
+    "labels": "transformer",
+    "note": "The string is a persistence key. A change to this convention can invalidate stored reviews.",
+    "source": "const keyFor = c => c.id + '/' + c.version",
+    "origin": "web/reviews.js @ 34b4ee6"
+  },
+  {
+    "id": "repo-name",
+    "group": "Recognizer source",
+    "target": "name",
+    "labels": "formatter transformer",
+    "note": "The optional owner qualifies the function name for the catalog heading.",
+    "source": "function name(c) {\n  return (c.profile.owner ? c.profile.owner + '.' : '') + c.target\n}",
+    "origin": "web/app.js @ 34b4ee6"
+  }
+]

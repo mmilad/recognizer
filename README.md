@@ -1,6 +1,6 @@
 # Recognizer
 
-**M1 proof of concept** · Local TypeScript function analysis, with a single deterministic formatter rule.
+**Multi-role prototype** · Local TypeScript analysis with ten independent, deterministic role rules and 156 review cases.
 
 Recognizer distinguishes how a function is declared from how it uses its receiver and parameters. Run it on a single TypeScript file or pass a hand-written profile to the classifier. The analyzer never executes the input. No LLM, server, database or Pointer installation is required.
 
@@ -15,7 +15,7 @@ npm run report
 npm test
 ```
 
-The default demo reads [examples/labels.ts](examples/labels.ts). The report compares reviewed expectations with observed accesses, source spans and formatter decisions. The tests include type checking, profile-only rules, extraction and CLI checks.
+The default demo reads [examples/labels.ts](examples/labels.ts). The report checks the original 12 formatter fixtures, then summarizes all ten rules against the catalog suggestions. The tests include type checking, profile-only rules, extraction and CLI checks.
 
 ```sh
 npm run analyze -- path/to/file.ts
@@ -30,30 +30,42 @@ import { analyze } from './src/index.ts'
 
 const [result] = analyze('const greet = (name: string) => "Hi " + name')
 console.log(result.profile.accesses)
-console.log(result.decision.verdict) // supported
+console.log(result.decisions.filter(d => d.verdict === 'supported').map(d => d.role))
+// ['formatter', 'transformer']
 ```
 
 ## Review the function catalog
 
 Run `npm ci` and `npm run serve`, then open [http://127.0.0.1:4173](http://127.0.0.1:4173). The review UI has no build step. The server binds to loopback and analyzes all fixtures once at startup. Restart it after editing the analyzer or catalog. Set `PORT` to change the port.
 
-- Pick a case in the left column. The highlighted lines mark the target function. **Show profile** reveals the full observations and decision.
-- Compare the proposed human label with the current formatter rule. A diamond marks a disagreement. Use **Mismatches** to review those cases first.
-- Each of the original 48 cases has a proposed answer and an editable comment. These are prewritten suggestions. The classifier never reads them. The working definition of formatter here is a function that makes a presentation choice for a reader.
-- **Confirm & next** saves the answer and comment and advances to the next open case in the current filter. Choose **Yes**, **No** or **Unsure** to save an answer directly. Changing the suggested answer drops the untouched suggested comment. Edited comments are saved locally as you type. Comments alone leave the case open.
-- **Next unreviewed case** skips without accepting. Use **Suggestion vs. expected** to focus on differences from the original catalog labels, or **Unsure suggestions** for cases that need context. Existing reviews take priority. Expand **Suggested answer** to compare.
-- Unconfirmed suggestions do not count toward progress and are excluded from exports. A case version change hides its stale suggestion.
-- **Export feedback** downloads all current reviews. **Export this case** downloads only the selected review. The JSON includes source snippets, expected and actual decisions, votes and notes. Share it manually or use **Import** in another browser.
+1. Pick a function. The highlighted lines identify the target even when a snippet includes other functions. **Show profile** reveals all facts and decisions. **Direct observations** lists accesses, writes, calls, throws, branches and awaits.
+2. Each row compares a rule with your answer. Select a role name to inspect its evidence. Dashed answers are editorial suggestions, solid answers are saved votes. Suggestions and review notes never enter the classifier.
+3. Choose **Yes**, **No** or **Unsure** to save an individual answer. **Confirm profile & next** accepts the remaining suggestions and preserves your edits. **Skip** leaves outstanding answers open. Notes autosave separately.
+4. Use **Opposite answers** for direct Yes/No differences. **Rule vs. suggestion** also includes uncertainty. The role filter focuses on cases where the rule, suggestion or your answer is Yes or Unsure. The count at the top tracks fully reviewed profiles.
+5. **Export feedback** saves a v2 JSON file. **Export this case** saves one case. Imports accept v1 and v2, adding missing role votes without replacing local decisions or local notes. Export before clearing browser data or switching browsers, hostnames or ports.
 
-Feedback stays in local storage for this browser, host and port. Export before clearing browser data or changing the code or classifier. Imports skip existing local reviews and incompatible case versions. Reviews never change the rule or the fixture expectations.
+Existing formatter votes retain their original case keys. They appear in **Partial reviews** as one of ten decisions. Original notes stay in the review field. Editorial comments appear separately under **Suggested interpretation**.
 
-The catalog combines the 12 regression cases with 36 exploratory examples in [catalog/fixtures.mjs](catalog/fixtures.mjs). The additional labels are hypotheses for discussion. Differences are deliberately visible and do not fail the regression suite. The catalog is too small and selective to estimate accuracy.
+The original 48 cases are joined by 102 additional examples and six snapshots from Recognizer itself. See [the extended catalog](catalog/roles.json). A leading question mark in a label list means Unsure. Omitted labels are proposed No. The working labels are deliberately debatable. This is a development corpus with related examples, so agreement with suggestions cannot establish accuracy.
 
 ## Reading a result
 
-- **supported** means the observed returns compose a string using a parameter or receiver, via a template or a string-typed `+`. This is a formatter candidate. Building a URL or query can have the same shape.
-- **rejected** covers counterexamples such as directly returning a field, a constant or numeric addition.
-- **undecided** covers insufficient evidence, including missing returns, opaque calls and mixed positive and negative returns.
+Each callable has a serializable **profile** and a **decisions** array. Each rule returns supported, rejected or undecided with a reason and available evidence spans. The original **decision** field remains the formatter result. Use `classifyRoles(profile)` from `./src/roles.ts` to rerun all ten rules on a saved profile without loading TypeScript.
+
+| Role | Main positive signal | Example limitation |
+| --- | --- | --- |
+| Formatter | String composition from parameters or receiver data | Cache keys and URLs can look like display text |
+| Predicate | Boolean condition without direct writes or throws | A boolean field may be an accessor |
+| Validator | A branch throws | Returning errors instead of throwing may be missed |
+| Selector | Field or element selection | Indirect lookup contracts may be unknown |
+| Mapper | Projection into a new record or a collection map | Loop implementations can be missed |
+| Factory | Direct construction of a fresh value or callable | Fresh records may also be mappings |
+| Calculator | Arithmetic or a Math call | Numeric reductions can be opaque |
+| Delegator | One forwarded call | A wrapper may add implicit behavior |
+| Transformer | Mapping, formatting or a recognized conversion | Method names alone cannot prove semantics |
+| Orchestrator | Multiple coordinated calls | Branches and nested calls require context |
+
+Roles overlap. A formatter can also be a transformer. The original formatter rule is intentionally conservative about unsupported expressions. No direct writes does not establish purity, and the absence of a matching pattern is only a rule result. Architectural placement and developer preferences remain separate from this experiment.
 
 The profile describes direct syntax. A nested arrow gets its own profile and the enclosing callable records the receiver capture separately. An ordinary nested function has its own receiver. The `receiver` field describes binding, while `accesses` and `receiverCaptures` show actual observed use. IDs and spans refer to the current source, with zero-based UTF-16 offsets and exclusive ends.
 
@@ -114,7 +126,7 @@ Use `true`, `false` and `unknown` for boolean facts. Record the scope of each fa
 
 ### How roles should work
 
-Start with a formatter rule, then add predicates, mappers and delegators. Allow overlap. A boolean return supports a predicate hypothesis, but a function that writes to storage and returns a success flag needs different treatment.
+The first ten rules allow overlap. A boolean return supports a predicate hypothesis, but a function that writes to storage and returns a success flag needs different treatment.
 
 Treat **utility** as a separate architectural hypothesis. Compare a generic numeric clamp with a tax calculation that embeds a business rate. Both can take primitive inputs and avoid instance state. If the available evidence cannot distinguish them, report uncertainty. Rule scores express how well evidence matches a rule. Reserve probability claims for calibrated models.
 
@@ -134,7 +146,7 @@ Keep three kinds of tests independent so failures can be traced to a specific st
 | Known local write and unresolved external call | Preserve evidence of mutation in one case and uncertainty in the other |
 | Generic helper and domain calculation with similar signatures | Avoid assigning utility status from the signature alone |
 
-Track precision, recall and abstentions per role against reviewed examples. Keep related variants in the same split to prevent near-duplicates from inflating benchmark results. A local playground should eventually show the source, profile, rule evidence and expected labels side by side, with a way to save regressions as fixtures.
+Track precision, recall and abstentions per role against reviewed examples. Keep related variants in the same split to prevent near-duplicates from inflating benchmark results. The local review UI shows source, profile, evidence and suggestions side by side. Future work can turn confirmed regressions into fixtures.
 
 ## Delivery order
 

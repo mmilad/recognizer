@@ -5,7 +5,7 @@ export function span(node: ts.Node): Span {
   return { start: node.getStart(), end: node.end }
 }
 
-function unwrap(node: ts.Expression): ts.Expression {
+export function unwrap(node: ts.Expression): ts.Expression {
   while (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) ||
          ts.isNonNullExpression(node) || ts.isSatisfiesExpression(node) ||
          ts.isTypeAssertionExpression(node)) node = node.expression

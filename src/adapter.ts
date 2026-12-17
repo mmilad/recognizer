@@ -1,3 +1,5 @@
+import { behaviorOf } from './behavior.ts'
+import type { Behavior } from './roles.ts'
 import ts from 'typescript'
 import type { FormatterInput, Span } from './classifier.ts'
 import { describeReturn, span } from './returns.ts'
@@ -10,6 +12,7 @@ type Access = {
 }
 
 export type Profile = FormatterInput & {
+  behavior: Behavior
   id: string
   name: string
   span: Span
@@ -95,6 +98,7 @@ function extract(fn: Callable, checker: ts.TypeChecker, profiles: Map<ts.Node, P
   const owner = ts.isClassLike(member.parent) ? member.parent.name?.text ?? '<anonymous>' : null
   const name = nameOf(fn)
   const profile: Profile = {
+    behavior: behaviorOf(fn, checker, parameters),
     version: 1, id: name + '@' + fn.getStart(), name, span: span(fn),
     kind: kindOf(fn), classField: !!field,
     static: !!ts.getModifiers(member)?.some(m => m.kind === ts.SyntaxKind.StaticKeyword),

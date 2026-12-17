@@ -21,3 +21,19 @@ for (const c of cases) {
 }
 console.log(passed + '/' + cases.length + ' cases passed')
 if (passed !== cases.length) process.exitCode = 1
+
+const { buildCatalog } = await import('../catalog/build.mjs')
+const catalog = buildCatalog()
+console.log('\nCatalog diagnostics for ' + catalog.length + ' cases. Suggestions are provisional.')
+const counts = catalog[0].decisions.map(({role},i) => {
+  const row = { role, yes: 0, no: 0, unsure: 0, opposite: 0 }
+  for (const c of catalog) {
+    const rule = c.decisions[i].verdict
+    const proposed = c.proposed[role]
+    row[rule === 'supported' ? 'yes' : rule === 'rejected' ? 'no' : 'unsure']++
+    if (rule !== proposed && ![rule,proposed].includes('undecided')) row.opposite++
+  }
+  return row
+})
+console.table(counts)
+console.log('Opposite counts direct Yes/No disagreements with editorial suggestions.')

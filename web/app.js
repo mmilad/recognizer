@@ -1,21 +1,29 @@
-import { choices, keyFor, exportData, mergeData, reviewFields } from './reviews.js'
+import { choices, keyFor, exportData, mergeData, answers, savedVotes, complete, record } from './reviews.js'
 
 const el = id => document.getElementById(id)
 const storageKey = 'recognizer.reviews.v1'
 let reviews = {}, selected, visible, catalog, showProfile = false, timer
 const review = c => reviews[keyFor(c)]
-const mismatch = c => c.expected !== c.decision.verdict
-const labels = { supported: 'Formatter', rejected: 'Not a formatter', undecided: 'Unsure' }
-const kinds = { method: 'Method', function: 'Function', arrow: 'Arrow function', expression: 'Function expression', getter: 'Getter', setter: 'Setter' }
+const title = role => role[0].toUpperCase() + role.slice(1)
+const done = c => complete(c,review(c))
+const focused = c => c.decisions.filter(d => !el('role').value || el('role').value === d.role)
+const opposite = (c,d) => d.verdict !== 'undecided' && c.proposed[d.role] !== 'undecided' &&
+  c.proposed[d.role] !== d.verdict
+const mismatch = c => focused(c).some(d => c.proposed[d.role] !== d.verdict)
 const filters = [
   ['All cases', () => true],
-  ['Unreviewed', c => !review(c)?.vote],
-  ['Reviewed', c => !!review(c)?.vote],
-  ['Mismatches', mismatch],
-  ['My disagreements', c => review(c)?.vote && review(c).vote !== c.decision.verdict],
-  ['Suggestion vs. expected', c => c.suggestion && c.suggestion.vote !== c.expected],
-  ['Unsure suggestions', c => c.suggestion?.vote === 'undecided'],
-  ['With comments', c => !!review(c)?.note.trim()],
+  ['Unfinished', c => !done(c)],
+  ['Partial reviews', c => !!review(c) && !done(c)],
+  ['Reviewed', done],
+  ['Rule vs. suggestion', mismatch],
+  ['Opposite answers', c => focused(c).some(d => opposite(c,d))],
+  ['Rule says yes', c => focused(c).some(d => d.verdict === 'supported')],
+  ['Rule unsure', c => focused(c).some(d => d.verdict === 'undecided')],
+  ['My disagreements', c => focused(c).some(d => {
+    const vote = savedVotes(review(c))[d.role]
+    return vote && vote !== d.verdict
+  })],
+  ['With notes', c => !!review(c)?.note.trim()],
 ]
 function notify(message) {
   el('alert').hidden = false
@@ -33,13 +41,16 @@ function name(c) {
   return (c.profile.owner ? c.profile.owner + '.' : '') + c.target
 }
 function list() {
-  const done = catalog.filter(c => review(c)?.vote).length
-  el('progressLabel').textContent = done + ' / ' + catalog.length + ' reviewed'
+  const total = catalog.filter(done).length
+  el('progressLabel').textContent = total + ' / ' + catalog.length + ' reviewed'
   el('progress').max = catalog.length
-  el('progress').value = done
+  el('progress').value = total
   el('export').disabled = !catalog.some(review)
   const query = el('search').value.toLowerCase().trim()
-  const found = catalog.filter(c => [name(c), c.id, c.source, c.group, c.rationale, review(c)?.note]
+  const relevant = c => !el('role').value || focused(c).some(d =>
+    d.verdict !== 'rejected' || c.proposed[d.role] !== 'rejected' ||
+    ['supported','undecided'].includes(savedVotes(review(c))[d.role]))
+  const found = catalog.filter(c => relevant(c) && [name(c), c.id, c.source, c.group, c.rationale, review(c)?.note]
     .some(field => field?.toLowerCase().includes(query)))
   filters.forEach(([text, fn], i) => {
     el('filter').options[i].textContent = text + ' (' + found.filter(fn).length + ')'
@@ -50,7 +61,7 @@ function list() {
   el('position').textContent = (i < 0 ? '–' : i + 1) + ' / ' + visible.length
   el('prev').disabled = i <= 0
   el('next').disabled = i >= visible.length - 1
-  el('open').disabled = !visible.some(c => c !== selected && !review(c)?.vote)
+  el('open').disabled = !visible.some(c => c !== selected && !done(c))
   el('list').replaceChildren()
   let group
   for (const c of visible) {
@@ -62,12 +73,12 @@ function list() {
     b.append(node('span', String(catalog.indexOf(c) + 1).padStart(2, '0'), 'num'), c.target)
     if (mismatch(c)) {
       const flag = node('span', '◆', 'diff')
-      flag.title = 'The expected label differs from the result'
+      flag.title = 'A rule differs from the suggested review'
       b.append(flag)
     }
     const state = review(c)
-    const dot = node('span', state?.vote ? '✓' : state?.note ? '✎' : '', 'dot')
-    dot.title = state?.vote ? 'Reviewed' : state?.note ? 'Comment' : 'Unreviewed'
+    const dot = node('span', done(c) ? '✓' : state ? '✎' : '', 'dot')
+    dot.title = done(c) ? 'Reviewed' : state ? 'Partial review' : 'Unreviewed'
     b.append(dot)
     if (c === selected) b.setAttribute('aria-current', 'true')
     b.onclick = () => select(c)
@@ -89,7 +100,7 @@ function renderCode() {
   el('profile').textContent = showProfile ? 'Show source' : 'Show profile'
   el('lang').textContent = showProfile ? 'Analysis · JSON' : 'TypeScript'
   if (showProfile) {
-    pre.textContent = JSON.stringify({ profile: c.profile, decision: c.decision }, null, 2)
+    pre.textContent = JSON.stringify({ profile: c.profile, decisions: c.decisions }, null, 2)
   } else {
     let pos = 0
     const rows = node('div', '', 'codeRows')
@@ -106,23 +117,57 @@ function renderCode() {
   }
   pre.scrollTo(0, 0)
 }
+let activeRole = 'formatter'
+function evidence(role) {
+  activeRole = role
+  const d = selected.decisions.find(x => x.role === role)
+  for (const b of el('votes').querySelectorAll('.roleName')) b.setAttribute('aria-pressed', b.dataset.role === role)
+  el('rule').textContent = title(role) + ' · ' + choices[d.verdict]
+  el('reason').textContent = d.reason + ' · Suggested answer: ' + choices[selected.proposed[role]]
+  const excerpts = [...d.evidence,...d.counterevidence].map(s => node('code',selected.source.slice(s.start,s.end)))
+  el('snippets').replaceChildren(...excerpts)
+}
 function updateReview() {
   const state = review(selected)
-  const { vote, pending } = reviewFields(selected, state)
-  const draft = selected.suggestion
-  el('heading').textContent = pending ? 'Suggested review' : 'Your review'
-  el('votes').classList.toggle('draft', pending)
-  for (const b of el('votes').children) b.setAttribute('aria-pressed', b.value === vote)
-  el('accept').hidden = !pending
-  el('open').classList.toggle('primary', !pending)
-  el('suggestion').hidden = !draft || !state
-  if (draft) {
-    el('suggestedVote').textContent = 'Suggested answer · ' + choices[draft.vote]
-    el('suggestedNote').textContent = draft.note
-    el('copyNote').hidden = !!state?.note
+  const votes = savedVotes(state)
+  const values = answers(selected,state)
+  el('votes').replaceChildren()
+  for (const d of selected.decisions) {
+    const role = d.role
+    const row = node('div','','roleRow')
+    const label = node('button',title(role),'roleName')
+    label.dataset.role = role
+    label.title = d.reason
+    label.onclick = () => evidence(role)
+    const result = node('span',choices[d.verdict],'result ' + d.verdict)
+    if (opposite(selected,d)) {
+      result.classList.add('conflict')
+      result.title = 'Opposite suggestion · ' + d.reason
+    } else result.title = d.reason
+    const buttons = node('div','','switch')
+    buttons.setAttribute('role','group')
+    buttons.setAttribute('aria-label',title(role))
+    for (const [value,text] of Object.entries(choices)) {
+      const button = node('button',text)
+      button.setAttribute('aria-pressed',value === values[role])
+      button.classList.toggle('draft',!votes[role])
+      button.onclick = () => {
+        save(record(selected,review(selected),role,value,el('note').value))
+        evidence(role)
+        el('votes').querySelector('[data-role="'+role+'"]').closest('.roleRow').querySelector('.switch [aria-pressed=true]').focus({preventScroll:true})
+      }
+      buttons.append(button)
+    }
+    row.append(label,result,buttons)
+    el('votes').append(row)
   }
+  evidence(activeRole)
+  const count = Object.keys(votes).length
+  el('status').textContent = count + ' / ' + selected.decisions.length + ' saved'
   el('single').disabled = el('clear').disabled = !state
-  el('status').textContent = state ? (state.vote ? 'Reviewed · saved locally' : 'Comment saved locally') : pending ? 'Draft · awaiting confirmation' : 'This browser only'
+  el('accept').hidden = done(selected)
+  el('open').textContent = done(selected) ? 'Next unfinished →' : 'Skip'
+  el('message').textContent = state ? 'Saved in this browser.' : 'Suggestions stay out of exports until you confirm them.'
   list()
 }
 function select(c) {
@@ -133,24 +178,30 @@ function select(c) {
   el('group').textContent = c?.group ?? ''
   if (!c) return list()
   history.replaceState(null, '', '#' + c.id)
-  const p = c.profile
+  const p = c.profile, b = p.behavior
   renderCode()
   const direct = p.accesses.filter(a => a.source !== 'parameter')
-  const params = p.accesses.length - direct.length
-  el('facts').replaceChildren(
-    node('span', (p.static ? 'Static · ' : '') + kinds[p.kind]),
-    node('span', direct.length ? direct.length + (direct.length === 1 ? ' direct use of this/super' : ' direct uses of this/super') : 'No direct use of this/super'),
-    node('span', params + (params === 1 ? ' parameter reference' : ' parameter references')),
-  )
-  if (p.receiverCaptures.length) el('facts').append(node('span', 'Nested arrow captures this'))
-  el('expected').textContent = labels[c.expected]
-  el('rationale').textContent = c.rationale
-  el('actual').textContent = labels[c.decision.verdict]
-  el('reason').textContent = p.returns.length ? c.decision.reason : 'No explicit return value'
-  el('match').textContent = mismatch(c) ? 'Mismatch' : 'Match'
-  el('match').classList.toggle('mismatch', mismatch(c))
-  el('suggestion').open = false
-  el('note').value = reviewFields(c, review(c)).note
+  const facts = [
+    [p.static && 'Static',p.classField && 'Field',b.async && 'Async',title(p.kind)].filter(Boolean).join(' · '),
+    direct.length ? 'Receiver used' : 'No direct receiver use',
+    p.receiverCaptures.length ? 'Receiver captured' : '',
+    (p.accesses.length-direct.length) + ' parameter refs',
+    b.calls.length + ' calls', b.writes.length + ' writes', b.throws.length + ' throws',
+  ]
+  el('facts').replaceChildren(...facts.filter(Boolean).map(t => node('span', t)))
+  el('rationale').textContent = c.suggestion.note + (c.origin ? ' Source: ' + c.origin : '')
+  const events = p.accesses.map(a => a.action + ' · ' + a.path)
+  for (const kind of ['calls','writes','throws','branches','awaits']) {
+    for (const item of b[kind]) {
+      const s = item.span ?? item
+      events.push(kind + ' · ' + c.source.slice(s.start,s.end))
+    }
+  }
+  el('events').replaceChildren(...(events.length ? events : ['No tracked operations']).map(text => node('code',text)))
+  el('note').value = review(c)?.note ?? ''
+  activeRole = el('role').value || c.decisions.find(d => opposite(c,d))?.role ||
+    c.decisions.find(d => d.verdict !== c.proposed[d.role])?.role ||
+    c.decisions.find(d => d.verdict === 'supported')?.role || 'formatter'
   updateReview()
   const nav = el('list')
   const active = nav.querySelector('[aria-current]')
@@ -171,9 +222,8 @@ function persist() {
     notify('Could not save your feedback. Export it before closing this page.')
   }
 }
-function save(vote) {
-  const note = el('note').value
-  if (vote || note) reviews[keyFor(selected)] = { vote, note, updated: new Date().toISOString() }
+function save(state) {
+  if (state) reviews[keyFor(selected)] = state
   else delete reviews[keyFor(selected)]
   updateReview()
   return persist()
@@ -187,45 +237,36 @@ async function start() {
   try { reviews = JSON.parse(localStorage.getItem(storageKey) ?? '{}') }
   catch { notify('Could not load local reviews.') }
   for (const [text] of filters) el('filter').add(new Option(text))
-  for (const [value, text] of Object.entries(choices)) {
-    const b = node('button', text)
-    b.value = value
-    b.onclick = () => {
-      const draft = selected.suggestion
-      // An untouched suggested comment may contradict the answer the reviewer chose.
-      if (draft && el('note').value === draft.note && value !== draft.vote && !review(selected)?.vote) el('note').value = ''
-      save(value)
-    }
-    el('votes').append(b)
+  for (const {role} of catalog[0].decisions) el('role').add(new Option(title(role),role))
+  el('role').onchange = filter
+  el('note').oninput = () => {
+    const prior = review(selected)
+    const note = el('note').value
+    save(note || Object.keys(savedVotes(prior)).length ? {
+      vote: null, ...prior, note, updated:new Date().toISOString(),
+    } : null)
   }
-  el('copyNote').onclick = () => {
-    el('note').value = selected.suggestion.note
-    save(review(selected)?.vote ?? null)
-  }
-  el('note').oninput = () => save(review(selected)?.vote ?? null)
   el('clear').onclick = () => {
-    if (!confirm('Clear your answer and comment for this case?')) return
-    delete reviews[keyFor(selected)]
-    persist()
-    select(selected)
+    if (!confirm('Clear all your answers and notes for this case?')) return
+    el('note').value = ''
+    save(null)
   }
   el('search').oninput = el('filter').onchange = filter
   el('reset').onclick = () => {
     el('search').value = ''
-    el('filter').selectedIndex = 0
+    el('filter').selectedIndex = el('role').selectedIndex = 0
     filter()
   }
   el('profile').onclick = () => { showProfile = !showProfile; renderCode() }
   el('prev').onclick = () => select(visible[visible.indexOf(selected) - 1])
   el('next').onclick = () => select(visible[visible.indexOf(selected) + 1])
   el('accept').onclick = () => {
-    const current = selected
-    if (!save(current.suggestion.vote)) return
+    if (!save(record(selected,review(selected),null,null,el('note').value))) return
     if (!el('open').disabled) el('open').click()
     else notify('Review saved. No other unreviewed cases in this view.')
   }
   el('open').onclick = () => {
-    const pending = visible.filter(c => c !== selected && !review(c)?.vote)
+    const pending = visible.filter(c => c !== selected && !done(c))
     if (!pending.length) return
     select(pending.find(c => catalog.indexOf(c) > catalog.indexOf(selected)) ?? pending[0])
   }
@@ -257,7 +298,7 @@ async function start() {
     if (event.key !== storageKey) return
     reviews = JSON.parse(event.newValue ?? '{}')
     if (selected) {
-      el('note').value = reviewFields(selected, review(selected)).note
+      el('note').value = review(selected)?.note ?? ''
       updateReview()
     } else filter()
   })

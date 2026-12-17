@@ -1,6 +1,6 @@
 # Recognizer development plan
 
-**Status** · M1 prototype available. Run `npm run report` to inspect the paired examples. M2 and later experiments remain proposals. This document defines the first experiment and the conditions for changing course. The README gives the overview.
+**Status** · M1 is complete. M2 now includes ten deterministic role rules, 156 review cases, the multi-role UI and a report. Human review and comparison against alternative approaches are pending. Run `npm run report` to inspect the original paired examples and current role counts. This document defines the first experiment and the conditions for changing course. The README gives the overview.
 
 ## What we want to learn
 

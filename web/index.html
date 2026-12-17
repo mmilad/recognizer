@@ -22,6 +22,7 @@
     <div class="filters">
       <div class="row"><h2>Test cases <span id="count"></span></h2><button class="link" id="reset">Reset filters</button></div>
       <input type="search" id="search" placeholder="Search functions…" aria-label="Search test cases">
+      <select id="role" aria-label="Focus on a role"><option value="">All roles</option></select>
       <select id="filter" aria-label="Filter test cases"></select>
     </div>
     <nav id="list" aria-label="Test cases"></nav>
@@ -40,28 +41,31 @@
             <pre id="code"></pre>
           </div>
           <div class="facts" id="facts"></div>
-          <h2 class="comparison">Formatter detection <small id="match"></small></h2>
-          <div class="cards">
-            <article><div class="eyebrow">Expected</div><h3 id="expected"></h3><p id="rationale"></p></article>
-            <article><div class="eyebrow">Recognizer · v1</div><h3 id="actual"></h3><p id="reason"></p></article>
-          </div>
+          <article class="brief">
+            <div class="eyebrow">Suggested interpretation</div>
+            <p id="rationale"></p>
+          </article>
+          <article id="evidence" aria-live="polite">
+            <div class="eyebrow">Rule evidence</div>
+            <h2 id="rule"></h2>
+            <p id="reason"></p>
+            <div id="snippets"></div>
+          </article>
+          <details id="observations"><summary>Direct observations</summary><div id="events"></div></details>
         </section>
         <section class="review">
-          <div class="eyebrow" id="heading">Your review</div>
-          <h2>Is this a formatter?</h2>
-          <div id="votes" role="group" aria-label="Your assessment"></div>
-          <label for="note">Comment <span>optional</span></label>
-          <textarea id="note" rows="6" placeholder="What role does this function play? What did the analysis miss?"></textarea>
-          <div class="row save"><span id="status" role="status"></span><button class="link" id="clear">Clear</button></div>
-          <button id="accept" class="primary" hidden>Confirm &amp; next →</button>
-          <button id="open" class="primary">Next unreviewed case →</button>
-          <button class="link" id="single">Export this case</button>
-          <details id="suggestion" hidden>
-            <summary id="suggestedVote"></summary>
-            <p id="suggestedNote"></p>
-            <button id="copyNote" class="link">Use suggested comment</button>
-          </details>
-          <p>Confirm the suggestion or choose an answer to save your review. Use Next unreviewed case to skip. Suggestions alone never count as reviews.</p>
+          <div class="row"><h2>Role review</h2><small id="status"></small></div>
+          <p>Click a role for evidence. Dashed answers are suggestions. Solid answers are saved.</p>
+          <div class="roleRow headings"><span>Role</span><span>Rule</span><span>Your answer</span></div>
+          <div id="votes"></div>
+          <label for="note">Review notes <span>optional</span></label>
+          <textarea id="note" rows="2" placeholder="What did the analysis miss?"></textarea>
+          <div class="row actions">
+            <button id="accept" class="primary">Confirm profile &amp; next →</button>
+            <button id="open">Skip</button>
+          </div>
+          <div class="row save"><button class="link" id="single">Export this case</button><button class="link" id="clear">Clear review</button></div>
+          <p id="message" role="status"></p>
         </section>
       </div>
     </div>
