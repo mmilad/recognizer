@@ -39,7 +39,10 @@ Run `npm ci` and `npm run serve`, then open [http://127.0.0.1:4173](http://127.0
 
 - Pick a case in the left column. The highlighted lines mark the target function. **Show profile** reveals the full observations and decision.
 - Compare the proposed human label with the current formatter rule. A diamond marks a disagreement. Use **Mismatches** to review those cases first.
-- Choose **Yes**, **No** or **Unsure** to record your own formatter label. Add a comment to explain a different role or a missed observation. Notes alone leave the case open.
+- Each of the original 48 cases has a proposed answer and an editable comment. These are prewritten suggestions. The classifier never reads them. The working definition of formatter here is a function that makes a presentation choice for a reader.
+- **Confirm & next** saves the answer and comment and advances to the next open case in the current filter. Choose **Yes**, **No** or **Unsure** to save an answer directly. Changing the suggested answer drops the untouched suggested comment. Edited comments are saved locally as you type. Comments alone leave the case open.
+- **Next unreviewed case** skips without accepting. Use **Suggestion vs. expected** to focus on differences from the original catalog labels, or **Unsure suggestions** for cases that need context. Existing reviews take priority. Expand **Suggested answer** to compare.
+- Unconfirmed suggestions do not count toward progress and are excluded from exports. A case version change hides its stale suggestion.
 - **Export feedback** downloads all current reviews. **Export this case** downloads only the selected review. The JSON includes source snippets, expected and actual decisions, votes and notes. Share it manually or use **Import** in another browser.
 
 Feedback stays in local storage for this browser, host and port. Export before clearing browser data or changing the code or classifier. Imports skip existing local reviews and incompatible case versions. Reviews never change the rule or the fixture expectations.

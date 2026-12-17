@@ -47,15 +47,21 @@
           </div>
         </section>
         <section class="review">
-          <div class="eyebrow">Your review</div>
+          <div class="eyebrow" id="heading">Your review</div>
           <h2>Is this a formatter?</h2>
           <div id="votes" role="group" aria-label="Your assessment"></div>
           <label for="note">Comment <span>optional</span></label>
           <textarea id="note" rows="6" placeholder="What role does this function play? What did the analysis miss?"></textarea>
           <div class="row save"><span id="status" role="status"></span><button class="link" id="clear">Clear</button></div>
+          <button id="accept" class="primary" hidden>Confirm &amp; next →</button>
           <button id="open" class="primary">Next unreviewed case →</button>
           <button class="link" id="single">Export this case</button>
-          <p>Choose an answer to mark the case as reviewed. A comment alone leaves it open. Export your feedback as JSON to share it.</p>
+          <details id="suggestion" hidden>
+            <summary id="suggestedVote"></summary>
+            <p id="suggestedNote"></p>
+            <button id="copyNote" class="link">Use suggested comment</button>
+          </details>
+          <p>Confirm the suggestion or choose an answer to save your review. Use Next unreviewed case to skip. Suggestions alone never count as reviews.</p>
         </section>
       </div>
     </div>

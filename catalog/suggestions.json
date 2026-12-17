@@ -1,0 +1,290 @@
+[
+  {
+    "id": "method",
+    "version": "e3f960160e79742efb0f",
+    "vote": "supported",
+    "note": "Joins first and last names for display. It reads no instance fields, so a standalone formatter could work if the class contract allows it."
+  },
+  {
+    "id": "dependent",
+    "version": "27c2a8045aaab0ec0c1c",
+    "vote": "supported",
+    "note": "Adds the configured prefix to another formatter’s output. Both the prefix and the method call depend on the receiver."
+  },
+  {
+    "id": "standalone",
+    "version": "339623f0970eeadfbbcb",
+    "vote": "supported",
+    "note": "The space between the two input fields defines a display convention. Moving this logic outside a class leaves its role unchanged."
+  },
+  {
+    "id": "static",
+    "version": "69902866a8ca0780f302",
+    "vote": "supported",
+    "note": "The class groups this name formatter with related code. The method uses only its argument and could also stand alone."
+  },
+  {
+    "id": "capture",
+    "version": "821d03e3ae9199c2b7f8",
+    "vote": "rejected",
+    "note": "This is a factory for two functions. The returned callbacks format text, but outer itself returns a pair of callables."
+  },
+  {
+    "id": "lexical",
+    "version": "7d8e356eade57cc861f4",
+    "vote": "supported",
+    "note": "The arrow prepends the enclosing instance’s prefix. Extracting it would require preserving that binding or passing the prefix explicitly."
+  },
+  {
+    "id": "own",
+    "version": "c7dd60f88f154478b67b",
+    "vote": "supported",
+    "note": "The prefix changes the displayed text. This function needs a receiver supplied by its caller, even though it is nested inside a method."
+  },
+  {
+    "id": "stored",
+    "version": "1d33357cd081e61e345d",
+    "vote": "rejected",
+    "note": "This is a selector. The stored name passes through unchanged, even if a caller later displays it."
+  },
+  {
+    "id": "numeric",
+    "version": "ba8e24df29113dda265b",
+    "vote": "rejected",
+    "note": "Both operands are numbers. The result is a sum, with no choice about how to display it."
+  },
+  {
+    "id": "unresolved",
+    "version": "6bc11a494419ef399ecc",
+    "vote": "undecided",
+    "note": "The visible function delegates to an external API. I would check its contract or a sample output before calling the wrapper a formatter."
+  },
+  {
+    "id": "mixed",
+    "version": "fa79d89964aa04049b6c",
+    "vote": "supported",
+    "note": "I read the empty string as a fallback for missing text. Otherwise the function adds a visible prefix. I would revisit this if the prefix encodes a protocol."
+  },
+  {
+    "id": "constant",
+    "version": "b54d440cc279a0a3647d",
+    "vote": "rejected",
+    "note": "This is a constant provider. There is no input or state being rendered."
+  },
+  {
+    "id": "greeting",
+    "version": "7c298d4a07de48bbc3f6",
+    "vote": "supported",
+    "note": "The template places the supplied name inside a greeting and adds punctuation. That is a presentation choice."
+  },
+  {
+    "id": "units",
+    "version": "b5900fa3bba5ca77d130",
+    "vote": "supported",
+    "note": "Appending a unit turns a measurement into a display label. No unit conversion takes place."
+  },
+  {
+    "id": "address",
+    "version": "ca7b1b9afb4d71dc5bda",
+    "vote": "supported",
+    "note": "The order and separator of the postal code and city define the address layout. Destructuring does not affect that role."
+  },
+  {
+    "id": "score",
+    "version": "b645510eacc5c2c5a347",
+    "vote": "supported",
+    "note": "The slash presents hits and total as a score. The function never divides the numbers."
+  },
+  {
+    "id": "currency",
+    "version": "e0966f11c4f251ac0335",
+    "vote": "supported",
+    "note": "Two decimal places and a euro symbol are explicit display choices. The numeric method call is part of the formatting."
+  },
+  {
+    "id": "alias",
+    "version": "e037764c815b528971db",
+    "vote": "supported",
+    "note": "Following text back to its initializer reveals the greeting. A local variable should produce the same classification as returning the template directly."
+  },
+  {
+    "id": "branches",
+    "version": "310b52b30561e4804e3d",
+    "vote": "supported",
+    "note": "The two paths choose singular or plural for the same count. Both produce a display label."
+  },
+  {
+    "id": "fallback",
+    "version": "e2847c15cba680807764",
+    "vote": "supported",
+    "note": "The handle prefix and the guest label are two display choices. The constant fallback should not hide the role of the other branch."
+  },
+  {
+    "id": "unicode",
+    "version": "c1b48af4226baa69c5ed",
+    "vote": "supported",
+    "note": "The symbols decorate the supplied name for display. Their Unicode encoding is incidental."
+  },
+  {
+    "id": "predicate",
+    "version": "63e6d348940004277713",
+    "vote": "rejected",
+    "note": "This is a predicate. It evaluates an age threshold and returns a boolean."
+  },
+  {
+    "id": "mapper",
+    "version": "9e80fc07184f9f5fc623",
+    "vote": "rejected",
+    "note": "This mapper selects two fields for a new record. It leaves the representation of each field unchanged."
+  },
+  {
+    "id": "selector",
+    "version": "7beb2c8cf174ec1196e3",
+    "vote": "rejected",
+    "note": "The function retrieves the first element as is. Even when that element is a string, the function makes no presentation choice."
+  },
+  {
+    "id": "factory",
+    "version": "3a44afdd8a8a4507f575",
+    "vote": "rejected",
+    "note": "This is a point factory. Its output preserves the coordinates as structured data."
+  },
+  {
+    "id": "mutation",
+    "version": "d18b4b6a8bbf582182ab",
+    "vote": "rejected",
+    "note": "The function writes to the user object. Its responsibility is updating state, and it returns no display value."
+  },
+  {
+    "id": "validator",
+    "version": "dccbfb396926a26fa16c",
+    "vote": "rejected",
+    "note": "This validator builds a diagnostic only on the failure path. Its public behavior is to accept the value or throw."
+  },
+  {
+    "id": "tax",
+    "version": "aea5e4ac81bbf374f055",
+    "vote": "rejected",
+    "note": "The rate is a business rule. The result is still a number that a separate currency formatter could display."
+  },
+  {
+    "id": "sort",
+    "version": "49cc4b7e9d3d5c010563",
+    "vote": "rejected",
+    "note": "This comparator returns a numeric difference whose sign determines ordering."
+  },
+  {
+    "id": "forward",
+    "version": "f804dd5e594f3c9544b8",
+    "vote": "rejected",
+    "note": "The visible responsibility is a repository lookup by ID. Even a preformatted result would simply pass through this wrapper."
+  },
+  {
+    "id": "getter",
+    "version": "1e55c56cbf3217c90904",
+    "vote": "supported",
+    "note": "The getter adds a visible marker to the item ID. It also depends on the instance, unlike a bare field selector."
+  },
+  {
+    "id": "field",
+    "version": "ae2de5247ed694975d3a",
+    "vote": "supported",
+    "note": "The arrow combines the team name with a count in parentheses. Its class field binding supplies the name."
+  },
+  {
+    "id": "static-field",
+    "version": "dbf997c9f56cd8abe2ee",
+    "vote": "supported",
+    "note": "The chapter heading uses shared class configuration. Here this refers to the class, so the formatter needs no individual instance."
+  },
+  {
+    "id": "reader",
+    "version": "1ee0e9064d6e25417631",
+    "vote": "rejected",
+    "note": "This accessor exposes the stored name unchanged. Reading instance state alone gives no evidence of formatting."
+  },
+  {
+    "id": "closure",
+    "version": "b0d454a4438d61e02a49",
+    "vote": "supported",
+    "note": "The inner function adds punctuation to a captured value. It has an input through its closure even though its parameter list is empty."
+  },
+  {
+    "id": "super",
+    "version": "4268b5eb798d10e07a17",
+    "vote": "supported",
+    "note": "The subclass adds punctuation to the inherited title. The inherited call supplies text and the override changes its presentation."
+  },
+  {
+    "id": "shadow",
+    "version": "26a6ba30462b5852d86d",
+    "vote": "rejected",
+    "note": "The inner x is used for logging. The return statement reads the original parameter unchanged."
+  },
+  {
+    "id": "object",
+    "version": "4a01cc3e4e73f9b601e0",
+    "vote": "supported",
+    "note": "This method appends the unit from its receiver. An object literal can own a formatter just as a class can."
+  },
+  {
+    "id": "setter",
+    "version": "5e04367e40239dd40304",
+    "vote": "rejected",
+    "note": "The setter stores its argument in an instance field. There is no rendered output."
+  },
+  {
+    "id": "url",
+    "version": "b6c804e3f1f667d09f41",
+    "vote": "rejected",
+    "note": "I treat this as a route builder. The slash and path segment encode navigation structure. A call site displaying a readable URL could change that judgment."
+  },
+  {
+    "id": "key",
+    "version": "ffe3cb15fc36908f4c4f",
+    "vote": "rejected",
+    "note": "The separator combines identifiers for a cache lookup. I would classify this as a key builder even though it uses a string template."
+  },
+  {
+    "id": "identity",
+    "version": "1d0187fd4310c4581f0e",
+    "vote": "rejected",
+    "note": "This is default number-to-string conversion. I would require a display choice such as precision, padding or a unit to call it formatting."
+  },
+  {
+    "id": "opaque",
+    "version": "1a150b0d494df0fe267b",
+    "vote": "undecided",
+    "note": "The operands could be numbers or strings. Even string concatenation would need a usage example to establish a display purpose."
+  },
+  {
+    "id": "wrapped",
+    "version": "62315b817080de241ed1",
+    "vote": "supported",
+    "note": "The numbered label comes from the prefix. Removing the type assertion would leave the output unchanged."
+  },
+  {
+    "id": "side-effect",
+    "version": "6bc7df389fb49d35a14f",
+    "vote": "supported",
+    "note": "The prefix formats the value. The counter write is a separate side effect, so I would also flag this function as impure."
+  },
+  {
+    "id": "async",
+    "version": "b4ee0e9a5a99d9a92b4f",
+    "vote": "supported",
+    "note": "The resolved value is a personalized greeting. The promise changes how callers receive the text, not how the text is constructed."
+  },
+  {
+    "id": "json",
+    "version": "9049fc3321a046d4548c",
+    "vote": "rejected",
+    "note": "This is serialization for data exchange. I would reconsider a pretty printer designed to present JSON to a reader."
+  },
+  {
+    "id": "unknown-method",
+    "version": "50cb9d50ead90dd7e1c9",
+    "vote": "undecided",
+    "note": "The wrapper forwards to render. I would check whether it returns display text, a UI node or another representation before deciding."
+  }
+]

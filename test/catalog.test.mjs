@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildCatalog } from '../catalog/build.mjs'
-import { choices, exportData, keyFor, mergeData } from '../web/reviews.js'
+import { choices, reviewFields, exportData, keyFor, mergeData } from '../web/reviews.js'
 
 const catalog = buildCatalog()
 
@@ -59,4 +59,25 @@ test('the original review export still matches translated cases', () => {
   assert.equal(added, 2)
   assert.deepEqual(merged[keyFor(first)], note)
   assert.deepEqual(merged[keyFor(catalog.find(c => c.id === 'greeting'))], vote)
+})
+
+test('all original cases have independent draft votes and comments', () => {
+  for (const c of catalog.slice(0, 48)) {
+    assert.equal(c.suggestion.id, c.id)
+    assert.equal(c.suggestion.version, c.version)
+    const draft = reviewFields(c)
+    assert.equal(draft.pending, true)
+    assert.ok(Object.hasOwn(choices, draft.vote))
+    assert.ok(draft.note.trim())
+    assert.notEqual(draft.note, c.rationale)
+  }
+  assert.equal(exportData(catalog, {}).entries.length, 0)
+  assert.equal(catalog.find(c => c.id === 'capture').suggestion.vote, 'rejected')
+  assert.equal(catalog.find(c => c.id === 'capture').expected, 'undecided')
+})
+test('saved answers and notes take precedence, including an intentionally empty comment', () => {
+  const saved = { vote: 'rejected', note: '' }
+  assert.deepEqual(reviewFields(first, saved), { ...saved, pending: false })
+  assert.deepEqual(reviewFields(first, note), { vote: first.suggestion.vote, note: note.note, pending: true })
+  assert.deepEqual(reviewFields({}), { vote: undefined, note: '', pending: false })
 })

@@ -99,3 +99,9 @@ pre{font-size:12px}
   .line{padding-left:37px;white-space:pre-wrap;overflow-wrap:anywhere;padding-right:10px}
   .ln{width:24px;margin-left:-35px;margin-right:11px}
 }
+#accept{width:100%;padding:11px 5px;margin-bottom:7px}
+button[hidden]{display:none}
+#suggestion{margin-top:12px;font-size:13px}
+#suggestion summary{cursor:pointer;color:var(--green)}
+#suggestion p{margin:6px 0}
+#votes.draft [aria-pressed=true]{border-style:dashed}

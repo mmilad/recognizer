@@ -2,6 +2,7 @@ import { reviewVersions } from './review-versions.mjs'
 import { createHash } from 'node:crypto'
 import { analyze } from '../src/index.ts'
 import { fixtures } from './fixtures.mjs'
+import suggestions from './suggestions.json' with { type: 'json' }
 
 export function buildCatalog() {
   return fixtures.map(c => {
@@ -12,6 +13,9 @@ export function buildCatalog() {
     const hash = createHash('sha256')
       .update(JSON.stringify([source, c.target, c.expected, c.rationale, result]))
       .digest('hex').slice(0, 20)
-    return { ...c, source, version: reviewVersions.get(hash) ?? hash, ...result }
+    const version = reviewVersions.get(hash) ?? hash
+    // Attach editorial suggestions only after analysis. Stale versions stay hidden.
+    const suggestion = suggestions.find(s => s.id === c.id && s.version === version)
+    return { ...c, source, version, ...result, suggestion }
   })
 }

@@ -35,3 +35,13 @@ export function mergeData(catalog, local, data) {
   }
   return { merged, added, skipped: data.entries.length - added }
 }
+
+// A suggestion is editorial content. It never writes to the review store.
+export function reviewFields(c, saved) {
+  const suggestion = c.suggestion
+  return {
+    vote: saved?.vote ?? suggestion?.vote,
+    note: saved?.note ?? suggestion?.note ?? '',
+    pending: !!suggestion && !saved?.vote,
+  }
+}

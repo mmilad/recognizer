@@ -1,4 +1,4 @@
-import { choices, keyFor, exportData, mergeData } from './reviews.js'
+import { choices, keyFor, exportData, mergeData, reviewFields } from './reviews.js'
 
 const el = id => document.getElementById(id)
 const storageKey = 'recognizer.reviews.v1'
@@ -13,6 +13,8 @@ const filters = [
   ['Reviewed', c => !!review(c)?.vote],
   ['Mismatches', mismatch],
   ['My disagreements', c => review(c)?.vote && review(c).vote !== c.decision.verdict],
+  ['Suggestion vs. expected', c => c.suggestion && c.suggestion.vote !== c.expected],
+  ['Unsure suggestions', c => c.suggestion?.vote === 'undecided'],
   ['With comments', c => !!review(c)?.note.trim()],
 ]
 function notify(message) {
@@ -106,9 +108,21 @@ function renderCode() {
 }
 function updateReview() {
   const state = review(selected)
-  for (const b of el('votes').children) b.setAttribute('aria-pressed', b.value === state?.vote)
+  const { vote, pending } = reviewFields(selected, state)
+  const draft = selected.suggestion
+  el('heading').textContent = pending ? 'Suggested review' : 'Your review'
+  el('votes').classList.toggle('draft', pending)
+  for (const b of el('votes').children) b.setAttribute('aria-pressed', b.value === vote)
+  el('accept').hidden = !pending
+  el('open').classList.toggle('primary', !pending)
+  el('suggestion').hidden = !draft || !state
+  if (draft) {
+    el('suggestedVote').textContent = 'Suggested answer · ' + choices[draft.vote]
+    el('suggestedNote').textContent = draft.note
+    el('copyNote').hidden = !!state?.note
+  }
   el('single').disabled = el('clear').disabled = !state
-  el('status').textContent = state ? (state.vote ? 'Reviewed · saved locally' : 'Comment saved locally') : 'This browser only'
+  el('status').textContent = state ? (state.vote ? 'Reviewed · saved locally' : 'Comment saved locally') : pending ? 'Draft · awaiting confirmation' : 'This browser only'
   list()
 }
 function select(c) {
@@ -135,7 +149,8 @@ function select(c) {
   el('reason').textContent = p.returns.length ? c.decision.reason : 'No explicit return value'
   el('match').textContent = mismatch(c) ? 'Mismatch' : 'Match'
   el('match').classList.toggle('mismatch', mismatch(c))
-  el('note').value = review(c)?.note ?? ''
+  el('suggestion').open = false
+  el('note').value = reviewFields(c, review(c)).note
   updateReview()
   const nav = el('list')
   const active = nav.querySelector('[aria-current]')
@@ -150,6 +165,7 @@ function select(c) {
 function persist() {
   try {
     localStorage.setItem(storageKey, JSON.stringify(reviews))
+    return true
   } catch {
     el('status').textContent = 'Unsaved · export to keep'
     notify('Could not save your feedback. Export it before closing this page.')
@@ -160,7 +176,7 @@ function save(vote) {
   if (vote || note) reviews[keyFor(selected)] = { vote, note, updated: new Date().toISOString() }
   else delete reviews[keyFor(selected)]
   updateReview()
-  persist()
+  return persist()
 }
 function filter() {
   list()
@@ -174,14 +190,24 @@ async function start() {
   for (const [value, text] of Object.entries(choices)) {
     const b = node('button', text)
     b.value = value
-    b.onclick = () => save(value)
+    b.onclick = () => {
+      const draft = selected.suggestion
+      // An untouched suggested comment may contradict the answer the reviewer chose.
+      if (draft && el('note').value === draft.note && value !== draft.vote && !review(selected)?.vote) el('note').value = ''
+      save(value)
+    }
     el('votes').append(b)
+  }
+  el('copyNote').onclick = () => {
+    el('note').value = selected.suggestion.note
+    save(review(selected)?.vote ?? null)
   }
   el('note').oninput = () => save(review(selected)?.vote ?? null)
   el('clear').onclick = () => {
     if (!confirm('Clear your answer and comment for this case?')) return
-    el('note').value = ''
-    save(null)
+    delete reviews[keyFor(selected)]
+    persist()
+    select(selected)
   }
   el('search').oninput = el('filter').onchange = filter
   el('reset').onclick = () => {
@@ -192,8 +218,15 @@ async function start() {
   el('profile').onclick = () => { showProfile = !showProfile; renderCode() }
   el('prev').onclick = () => select(visible[visible.indexOf(selected) - 1])
   el('next').onclick = () => select(visible[visible.indexOf(selected) + 1])
+  el('accept').onclick = () => {
+    const current = selected
+    if (!save(current.suggestion.vote)) return
+    if (!el('open').disabled) el('open').click()
+    else notify('Review saved. No other unreviewed cases in this view.')
+  }
   el('open').onclick = () => {
     const pending = visible.filter(c => c !== selected && !review(c)?.vote)
+    if (!pending.length) return
     select(pending.find(c => catalog.indexOf(c) > catalog.indexOf(selected)) ?? pending[0])
   }
   el('export').onclick = () => download(catalog)
@@ -224,7 +257,7 @@ async function start() {
     if (event.key !== storageKey) return
     reviews = JSON.parse(event.newValue ?? '{}')
     if (selected) {
-      el('note').value = review(selected)?.note ?? ''
+      el('note').value = reviewFields(selected, review(selected)).note
       updateReview()
     } else filter()
   })
