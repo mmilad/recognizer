@@ -1,3 +1,4 @@
+import { reviewVersions } from './review-versions.mjs'
 import { createHash } from 'node:crypto'
 import { analyze } from '../src/index.ts'
 import { fixtures } from './fixtures.mjs'
@@ -8,9 +9,9 @@ export function buildCatalog() {
     const matches = analyze(source).filter(r => r.profile.name === c.target)
     if (matches.length !== 1) throw Error('Ambiguous or missing target ' + c.id)
     const result = matches[0]
-    const version = createHash('sha256')
+    const hash = createHash('sha256')
       .update(JSON.stringify([source, c.target, c.expected, c.rationale, result]))
       .digest('hex').slice(0, 20)
-    return { ...c, source, version, ...result }
+    return { ...c, source, version: reviewVersions.get(hash) ?? hash, ...result }
   })
 }

@@ -35,12 +35,12 @@ console.log(result.decision.verdict) // supported
 
 ## Review the function catalog
 
-Run `npm ci` and `npm run serve`, then open [http://127.0.0.1:4173](http://127.0.0.1:4173). The German-language review UI has no build step. The server binds to loopback and analyzes all fixtures once at startup. Restart it after editing the analyzer or catalog. Set `PORT` to change the port.
+Run `npm ci` and `npm run serve`, then open [http://127.0.0.1:4173](http://127.0.0.1:4173). The review UI has no build step. The server binds to loopback and analyzes all fixtures once at startup. Restart it after editing the analyzer or catalog. Set `PORT` to change the port.
 
-- Pick a case in the left column. The highlighted lines mark the target function. **Profil anzeigen** reveals the full observations and decision.
-- Compare the proposed human label with the current formatter rule. A diamond marks a disagreement. Use **Abweichungen** to review those cases first.
-- Choose **Ja**, **Nein** or **Unklar** to record your own formatter label. Add a comment to explain a different role or a missed observation. Notes alone leave the case open.
-- **Feedback exportieren** downloads all current reviews. **Diesen Fall exportieren** downloads only the selected review. The JSON includes source snippets, expected and actual decisions, votes and notes. Share it manually or use **Importieren** in another browser.
+- Pick a case in the left column. The highlighted lines mark the target function. **Show profile** reveals the full observations and decision.
+- Compare the proposed human label with the current formatter rule. A diamond marks a disagreement. Use **Mismatches** to review those cases first.
+- Choose **Yes**, **No** or **Unsure** to record your own formatter label. Add a comment to explain a different role or a missed observation. Notes alone leave the case open.
+- **Export feedback** downloads all current reviews. **Export this case** downloads only the selected review. The JSON includes source snippets, expected and actual decisions, votes and notes. Share it manually or use **Import** in another browser.
 
 Feedback stays in local storage for this browser, host and port. Export before clearing browser data or changing the code or classifier. Imports skip existing local reviews and incompatible case versions. Reviews never change the rule or the fixture expectations.
 
@@ -142,3 +142,7 @@ Track precision, recall and abstentions per role against reviewed examples. Keep
 5. **Integration and experiments** — Evaluate Pointer integration, additional languages and conventional trained classifiers independently.
 
 The [development plan](docs/plan.md) defines the exit criteria for each experiment.
+
+## Project language
+
+Use English for code, comments, examples, tests, documentation and all text in the review UI. Reviewers can write feedback in any language.

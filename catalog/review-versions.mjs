@@ -1,0 +1,52 @@
+// Preserve existing review keys for the English translations of the original
+// 48 cases. Only exact translated hashes match. Later edits get new versions.
+export const reviewVersions = new Map([
+  ['59e74d999d1d41ee9cf1', 'e3f960160e79742efb0f'], // method
+  ['ebbf1c256173a46182cd', '27c2a8045aaab0ec0c1c'], // dependent
+  ['1de45ebcfe0c4ff499d6', '339623f0970eeadfbbcb'], // standalone
+  ['51d072304adbdf08df89', '69902866a8ca0780f302'], // static
+  ['03a3e47b1387993d4d12', '821d03e3ae9199c2b7f8'], // capture
+  ['19c271b2ccc78c85d72d', '7d8e356eade57cc861f4'], // lexical
+  ['47bf1b383afc62a8f194', 'c7dd60f88f154478b67b'], // own
+  ['e12063971f30c8dfa20b', '1d33357cd081e61e345d'], // stored
+  ['3029c5bf76693b814e4a', 'ba8e24df29113dda265b'], // numeric
+  ['ce6e8a8e3718dda3f687', '6bc11a494419ef399ecc'], // unresolved
+  ['65e5dd358d2042044047', 'fa79d89964aa04049b6c'], // mixed
+  ['d3b19688d58f6dacaaa3', 'b54d440cc279a0a3647d'], // constant
+  ['a2a48af0eb329a82c943', '7c298d4a07de48bbc3f6'], // greeting
+  ['c7fdace6593b8cca0592', 'b5900fa3bba5ca77d130'], // units
+  ['520da27c5aa12c4a1376', 'ca7b1b9afb4d71dc5bda'], // address
+  ['7da17fc2534361ce0e94', 'b645510eacc5c2c5a347'], // score
+  ['010e956be9a3fa41517a', 'e0966f11c4f251ac0335'], // currency
+  ['332cdbff5a29f061a2eb', 'e037764c815b528971db'], // alias
+  ['106d75cd3be831572e67', '310b52b30561e4804e3d'], // branches
+  ['adc6f2957ae2fd60fa14', 'e2847c15cba680807764'], // fallback
+  ['386f3918cd0084e362b8', 'c1b48af4226baa69c5ed'], // unicode
+  ['66523137cf9a59eaf281', '63e6d348940004277713'], // predicate
+  ['f83da6608d6ddcb65dd2', '9e80fc07184f9f5fc623'], // mapper
+  ['91ac9ccba0c65d269c95', '7beb2c8cf174ec1196e3'], // selector
+  ['da74e92f0c791dc81001', '3a44afdd8a8a4507f575'], // factory
+  ['801b58bb003992ffd09e', 'd18b4b6a8bbf582182ab'], // mutation
+  ['a1b869dee9c7e1d6f82d', 'dccbfb396926a26fa16c'], // validator
+  ['c566c7c6f5c461b8767b', 'aea5e4ac81bbf374f055'], // tax
+  ['84b444b2acb51e574686', '49cc4b7e9d3d5c010563'], // sort
+  ['a862a70abccf83b558b9', 'f804dd5e594f3c9544b8'], // forward
+  ['4835c181cd5774b64a1a', '1e55c56cbf3217c90904'], // getter
+  ['cd0245dfb8abcf4c8136', 'ae2de5247ed694975d3a'], // field
+  ['af5ae963cd5887b5712a', 'dbf997c9f56cd8abe2ee'], // static-field
+  ['912e4b9d4b4e54f06615', '1ee0e9064d6e25417631'], // reader
+  ['8983a97a019ee5adcb54', 'b0d454a4438d61e02a49'], // closure
+  ['9e2bc72dc9a7e86e5193', '4268b5eb798d10e07a17'], // super
+  ['38fc9c706331f7c52663', '26a6ba30462b5852d86d'], // shadow
+  ['34dbc5ff7aef93a5591f', '4a01cc3e4e73f9b601e0'], // object
+  ['ca2b1832e835a9f98b6d', '5e04367e40239dd40304'], // setter
+  ['9909e10783f59bcde27d', 'b6c804e3f1f667d09f41'], // url
+  ['026fb06b8ef98390057f', 'ffe3cb15fc36908f4c4f'], // key
+  ['2cdf807dc4c4e1409b29', '1d0187fd4310c4581f0e'], // identity
+  ['07e393f69649ffd5950d', '1a150b0d494df0fe267b'], // opaque
+  ['5b04eb3f9f8bd8ca35e4', '62315b817080de241ed1'], // wrapped
+  ['b36d4b81c3dbd12d3dc8', '6bc7df389fb49d35a14f'], // side-effect
+  ['2c2112c34c6cad53cdb8', 'b4ee0e9a5a99d9a92b4f'], // async
+  ['0f554ef9af9e75984b54', '9049fc3321a046d4548c'], // json
+  ['b8a6dddf51044901b2a9', '50cb9d50ead90dd7e1c9'], // unknown-method
+])

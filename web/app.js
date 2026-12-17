@@ -5,15 +5,15 @@ const storageKey = 'recognizer.reviews.v1'
 let reviews = {}, selected, visible, catalog, showProfile = false, timer
 const review = c => reviews[keyFor(c)]
 const mismatch = c => c.expected !== c.decision.verdict
-const labels = { supported: 'Formatter', rejected: 'Kein Formatter', undecided: 'Unklar' }
-const kinds = { method: 'Methode', function: 'Funktion', arrow: 'Arrow Function', expression: 'Funktionsausdruck', getter: 'Getter', setter: 'Setter' }
+const labels = { supported: 'Formatter', rejected: 'Not a formatter', undecided: 'Unsure' }
+const kinds = { method: 'Method', function: 'Function', arrow: 'Arrow function', expression: 'Function expression', getter: 'Getter', setter: 'Setter' }
 const filters = [
-  ['Alle Fälle', () => true],
-  ['Offen', c => !review(c)?.vote],
-  ['Geprüft', c => !!review(c)?.vote],
-  ['Abweichungen', mismatch],
-  ['Eigener Widerspruch', c => review(c)?.vote && review(c).vote !== c.decision.verdict],
-  ['Mit Kommentar', c => !!review(c)?.note.trim()],
+  ['All cases', () => true],
+  ['Unreviewed', c => !review(c)?.vote],
+  ['Reviewed', c => !!review(c)?.vote],
+  ['Mismatches', mismatch],
+  ['My disagreements', c => review(c)?.vote && review(c).vote !== c.decision.verdict],
+  ['With comments', c => !!review(c)?.note.trim()],
 ]
 function notify(message) {
   el('alert').hidden = false
@@ -32,7 +32,7 @@ function name(c) {
 }
 function list() {
   const done = catalog.filter(c => review(c)?.vote).length
-  el('progressLabel').textContent = done + ' / ' + catalog.length + ' geprüft'
+  el('progressLabel').textContent = done + ' / ' + catalog.length + ' reviewed'
   el('progress').max = catalog.length
   el('progress').value = done
   el('export').disabled = !catalog.some(review)
@@ -60,12 +60,12 @@ function list() {
     b.append(node('span', String(catalog.indexOf(c) + 1).padStart(2, '0'), 'num'), c.target)
     if (mismatch(c)) {
       const flag = node('span', '◆', 'diff')
-      flag.title = 'Erwartung und Ergebnis weichen ab'
+      flag.title = 'The expected label differs from the result'
       b.append(flag)
     }
     const state = review(c)
     const dot = node('span', state?.vote ? '✓' : state?.note ? '✎' : '', 'dot')
-    dot.title = state?.vote ? 'Geprüft' : state?.note ? 'Notiz' : 'Offen'
+    dot.title = state?.vote ? 'Reviewed' : state?.note ? 'Comment' : 'Unreviewed'
     b.append(dot)
     if (c === selected) b.setAttribute('aria-current', 'true')
     b.onclick = () => select(c)
@@ -84,8 +84,8 @@ function renderCode() {
   const c = selected
   const pre = el('code')
   pre.replaceChildren()
-  el('profile').textContent = showProfile ? 'Quellcode anzeigen' : 'Profil anzeigen'
-  el('lang').textContent = showProfile ? 'Analyse · JSON' : 'TypeScript'
+  el('profile').textContent = showProfile ? 'Show source' : 'Show profile'
+  el('lang').textContent = showProfile ? 'Analysis · JSON' : 'TypeScript'
   if (showProfile) {
     pre.textContent = JSON.stringify({ profile: c.profile, decision: c.decision }, null, 2)
   } else {
@@ -108,7 +108,7 @@ function updateReview() {
   const state = review(selected)
   for (const b of el('votes').children) b.setAttribute('aria-pressed', b.value === state?.vote)
   el('single').disabled = el('clear').disabled = !state
-  el('status').textContent = state ? (state.vote ? 'Geprüft · lokal gespeichert' : 'Notiz lokal gespeichert') : 'Nur in diesem Browser'
+  el('status').textContent = state ? (state.vote ? 'Reviewed · saved locally' : 'Comment saved locally') : 'This browser only'
   list()
 }
 function select(c) {
@@ -124,20 +124,16 @@ function select(c) {
   const direct = p.accesses.filter(a => a.source !== 'parameter')
   const params = p.accesses.length - direct.length
   el('facts').replaceChildren(
-    node('span', (p.static ? 'Statisch · ' : '') + kinds[p.kind]),
-    node('span', direct.length ? direct.length + ' direkte this/super-Zugriffe' : 'Kein direkter this/super-Zugriff'),
-    node('span', params + (params === 1 ? ' Parameterzugriff' : ' Parameterzugriffe')),
+    node('span', (p.static ? 'Static · ' : '') + kinds[p.kind]),
+    node('span', direct.length ? direct.length + (direct.length === 1 ? ' direct use of this/super' : ' direct uses of this/super') : 'No direct use of this/super'),
+    node('span', params + (params === 1 ? ' parameter reference' : ' parameter references')),
   )
-  if (p.receiverCaptures.length) el('facts').append(node('span', 'this in Arrow Function erfasst'))
+  if (p.receiverCaptures.length) el('facts').append(node('span', 'Nested arrow captures this'))
   el('expected').textContent = labels[c.expected]
   el('rationale').textContent = c.rationale
   el('actual').textContent = labels[c.decision.verdict]
-  el('reason').textContent = c.decision.verdict === 'supported' ? 'Die Rückgabe setzt einen String aus Parameter- oder Instanzdaten zusammen.'
-    : c.decision.verdict === 'rejected' ? 'Keine String-Komposition aus Eingabedaten in der Rückgabe erkannt.'
-    : !p.returns.length ? 'Es gibt keine explizite Rückgabe.'
-    : c.decision.missing.length ? 'Die Herkunft oder Form des Rückgabewerts ist nicht vollständig geklärt.'
-    : 'Die Rückgaben liefern widersprüchliche Hinweise.'
-  el('match').textContent = mismatch(c) ? 'Abweichung' : 'Übereinstimmung'
+  el('reason').textContent = p.returns.length ? c.decision.reason : 'No explicit return value'
+  el('match').textContent = mismatch(c) ? 'Mismatch' : 'Match'
   el('match').classList.toggle('mismatch', mismatch(c))
   el('note').value = review(c)?.note ?? ''
   updateReview()
@@ -155,8 +151,8 @@ function persist() {
   try {
     localStorage.setItem(storageKey, JSON.stringify(reviews))
   } catch {
-    el('status').textContent = 'Nur temporär · bitte exportieren'
-    notify('Speichern fehlgeschlagen. Exportiere dein Feedback vor dem Schließen.')
+    el('status').textContent = 'Unsaved · export to keep'
+    notify('Could not save your feedback. Export it before closing this page.')
   }
 }
 function save(vote) {
@@ -173,7 +169,7 @@ function filter() {
 async function start() {
   catalog = await (await fetch('/catalog.json')).json()
   try { reviews = JSON.parse(localStorage.getItem(storageKey) ?? '{}') }
-  catch { notify('Lokale Bewertungen konnten nicht geladen werden.') }
+  catch { notify('Could not load local reviews.') }
   for (const [text] of filters) el('filter').add(new Option(text))
   for (const [value, text] of Object.entries(choices)) {
     const b = node('button', text)
@@ -183,7 +179,7 @@ async function start() {
   }
   el('note').oninput = () => save(review(selected)?.vote ?? null)
   el('clear').onclick = () => {
-    if (!confirm('Bewertung und Kommentar für diesen Fall löschen?')) return
+    if (!confirm('Clear your answer and comment for this case?')) return
     el('note').value = ''
     save(null)
   }
@@ -219,9 +215,9 @@ async function start() {
       const { merged, added, skipped } = mergeData(catalog, reviews, data)
       reviews = merged
       filter()
-      notify(added + ' importiert, ' + skipped + ' bereits vorhanden oder inkompatibel.')
+      notify(added + ' imported, ' + skipped + ' skipped as duplicates or incompatible versions.')
       persist()
-    } catch (error) { notify('Import fehlgeschlagen. ' + error.message) }
+    } catch (error) { notify('Import failed. ' + error.message) }
     e.target.value = ''
   }
   window.addEventListener('storage', event => {
@@ -234,4 +230,4 @@ async function start() {
   })
   select(catalog.find(c => c.id === location.hash.slice(1)) ?? catalog[0])
 }
-start().catch(e => notify('Fehler beim Laden: ' + e.message))
+start().catch(e => notify('Could not load the catalog. ' + e.message))

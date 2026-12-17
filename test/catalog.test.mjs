@@ -19,8 +19,8 @@ test('catalog has stable, unique, individually addressable cases and explanation
   }
 })
 
-const vote = { vote: 'rejected', note: 'Technische ID', updated: '2026-12-16T00:00:00Z' }
-const note = { ...vote, vote: null, note: 'Nur eine Notiz' }
+const vote = { vote: 'rejected', note: 'Technical ID', updated: '2026-12-16T00:00:00Z' }
+const note = { ...vote, vote: null, note: 'Just a note' }
 const [first, second] = catalog
 const reviews = { [keyFor(first)]: vote, [keyFor(second)]: note }
 
@@ -45,4 +45,18 @@ test('invalid imports leave local data intact', () => {
   assert.throws(() => mergeData(catalog, local, data))
   assert.throws(() => mergeData(catalog, local, {}))
   assert.deepEqual(local, {})
+})
+
+test('the original review export still matches translated cases', () => {
+  const prior = {
+    format: 'recognizer-feedback/v1',
+    entries: [
+      { id: 'method', version: 'e3f960160e79742efb0f', ...note },
+      { id: 'greeting', version: '7c298d4a07de48bbc3f6', ...vote },
+    ],
+  }
+  const { merged, added } = mergeData(catalog, {}, prior)
+  assert.equal(added, 2)
+  assert.deepEqual(merged[keyFor(first)], note)
+  assert.deepEqual(merged[keyFor(catalog.find(c => c.id === 'greeting'))], vote)
 })

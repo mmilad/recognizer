@@ -1,4 +1,4 @@
-export const choices = { supported: 'Ja', rejected: 'Nein', undecided: 'Unklar' }
+export const choices = { supported: 'Yes', rejected: 'No', undecided: 'Unsure' }
 export const keyFor = c => c.id + '/' + c.version
 
 export function exportData(catalog, reviews) {
@@ -17,7 +17,7 @@ export function exportData(catalog, reviews) {
 // transfer a vote to a modified snippet or a different classifier result.
 export function mergeData(catalog, local, data) {
   if (data?.format !== 'recognizer-feedback/v1' || !Array.isArray(data.entries)) {
-    throw Error('Kein gültiger Recognizer-Export.')
+    throw Error('Invalid Recognizer export.')
   }
   const merged = { ...local }
   const known = new Set(catalog.map(keyFor))
@@ -26,7 +26,7 @@ export function mergeData(catalog, local, data) {
     if (!entry || typeof entry.id !== 'string' || typeof entry.version !== 'string' ||
       typeof entry.note !== 'string' || typeof entry.updated !== 'string' ||
       (entry.vote !== null && !Object.hasOwn(choices, entry.vote)) ||
-      (entry.vote !== null && typeof entry.vote !== 'string')) throw Error('Ungültiger Eintrag.')
+      (entry.vote !== null && typeof entry.vote !== 'string')) throw Error('Invalid review entry.')
     const key = keyFor(entry)
     if (!known.has(key) || merged[key]) continue
     const { vote, note, updated } = entry
