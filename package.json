@@ -16,9 +16,11 @@
     "test:classifier": "node --test test/classifier.test.mjs",
     "report": "node test/report.mjs",
     "analyze": "node analyze.mjs",
-    "serve": "node serve.mjs"
+    "serve": "node serve.mjs",
+    "compare:lira": "node test/lira-compare.mjs"
   },
   "dependencies": {
+    "@mmilad/lira": "github:mmilad/lira#e406945",
     "typescript": "5.9.3"
   }
 }
