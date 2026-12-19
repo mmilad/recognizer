@@ -73,6 +73,22 @@ The profile describes direct syntax. A nested arrow gets its own profile and the
 
 See the [development plan](docs/plan.md) for role definitions, developer preferences, evaluation criteria and milestones.
 
+## Classify through Lira (experimental)
+
+[Lira](https://github.com/mmilad/lira) reads TypeScript, Python or Lira into one language-independent IR and reports facts about it: reads, writes, calls, forwarded arguments, binding links, expression types and source spans. `src/lira.ts` builds the same profiles from those facts, so the ten role rules work without the TypeScript checker and for any language Lira reads.
+
+```js
+import { analyzeWithLira } from './src/index.ts'
+
+const { results } = await analyzeWithLira({ from: 'py', source: 'def full_name(first: str, last: str) -> str:\n    return first + " " + last\n' })
+console.log(results[0].decisions.filter(d => d.verdict === 'supported').map(d => d.role))
+// ['formatter', 'transformer']
+```
+
+Use `from: 'ts'`, `'py'` or `'lira'`. TypeScript input sets Lira's `externals` option by default, so snippets may name types and functions defined elsewhere. `profilesFromLira(unit, facts)` takes Lira's JSON unit and facts documents directly and has no runtime dependency on Lira. Lira is pinned to a commit in package.json.
+
+Run `npm run compare:lira` to compare both adapters on the 156 catalog cases. At Lira `93d908a` the target is found for 150 cases, and all ten decisions match the TypeScript adapter in 126. Most differences turn a TypeScript decision into undecided, because Lira keeps constructs it cannot model yet (await, spread, destructuring, `**`, generics) as opaque source text. Python facts carry no binding links yet, so Python parameters are matched by name.
+
 ## The first question
 
 Can we tell the difference between a function that **is declared as a method** and one that **needs its instance**?
