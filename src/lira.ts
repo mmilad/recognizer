@@ -36,9 +36,20 @@ export function profilesFromLira(unit: LiraUnit, facts: LiraFacts): Profile[] {
       if (!p) return { start: 0, end: 0 }
     }
   }
-  const typeOf = (path: string) => {
+  // Lira types `unknown + number` as number, but JavaScript and Python make it
+  // text when the unknown side is text. Trust + as number only when both sides
+  // are typed, and as text only when one side is known text.
+  const operandType = (e: Node | undefined, path: string): string | undefined =>
+    e?.kind === 'literal' ? e.type : typeof types[path] === 'string' ? types[path] as string : undefined
+  const typeOf = (path: string, e?: Node) => {
     const t = types[path]
-    return typeof t === 'string' ? t : undefined
+    if (typeof t !== 'string') return undefined
+    if (e?.kind === 'binary' && e.op === '+') {
+      const l = operandType(e.left, path + '/left'), r = operandType(e.right, path + '/right')
+      if (t === 'number' && !(l && r)) return undefined
+      if (t === 'string' && l !== 'string' && r !== 'string') return undefined
+    }
+    return t
   }
 
   // A callable body is everything below its path, minus nested callables.
@@ -106,7 +117,7 @@ export function profilesFromLira(unit: LiraUnit, facts: LiraFacts): Profile[] {
     function describe(e: Node, at: string): ReturnFact {
       const span = spanOf(at)
       const inp = inputOf(e, at)
-      const t = typeOf(at)
+      const t = typeOf(at, e)
       if (e.kind === 'literal') return { span, shape: 'constant', input: inp }
       if (e.kind === 'template' || (e.kind === 'binary' && e.op === '+' && t === 'string'))
         return { span, shape: 'string-composition', input: inp }
@@ -157,8 +168,8 @@ export function profilesFromLira(unit: LiraUnit, facts: LiraFacts): Profile[] {
         const l = output(e.left, at + '/left'), r = output(e.right, at + '/right')
         if ((e.op === 'and' || e.op === 'or') && l === 'boolean' && r === 'boolean') return 'boolean'
         if (['==', '!=', '<', '>', '<=', '>='].includes(e.op)) return 'boolean'
-        if (e.op === '+' && typeOf(at) === 'string') return 'string'
-        if (['-', '*', '/', '%'].includes(e.op) || (e.op === '+' && typeOf(at) === 'number')) return 'arithmetic'
+        if (e.op === '+' && typeOf(at, e) === 'string') return 'string'
+        if (['-', '*', '/', '%'].includes(e.op) || (e.op === '+' && typeOf(at, e) === 'number')) return 'arithmetic'
       }
       if (e.kind === 'template') return 'string'
       if (e.kind === 'literal') return 'constant'

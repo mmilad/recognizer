@@ -87,7 +87,7 @@ console.log(results[0].decisions.filter(d => d.verdict === 'supported').map(d =>
 
 Use `from: 'ts'`, `'py'` or `'lira'`. TypeScript input sets Lira's `externals` option by default, so snippets may name types and functions defined elsewhere. `profilesFromLira(unit, facts)` takes Lira's JSON unit and facts documents directly and has no runtime dependency on Lira. Lira is pinned to a commit in package.json.
 
-Run `npm run compare:lira` to compare both adapters on the 156 catalog cases. At Lira `e406945` the target is found for 150 cases, and all ten decisions match the TypeScript adapter in 126. Most differences turn a TypeScript decision into undecided, because Lira keeps constructs it cannot model yet (await, spread, destructuring, `**`, generics) as opaque source text. Python facts carry no binding links yet, so Python parameters are matched by name.
+Run `npm run compare:lira` to compare both adapters on the 156 catalog cases. At Lira `93d908a` the target is found for 150 cases, and all ten decisions match the TypeScript adapter in 126. Most differences turn a TypeScript decision into undecided, because Lira keeps constructs it cannot model yet (await, spread, destructuring, `**`, generics) as opaque source text. Python facts carry no binding links yet, so Python parameters are matched by name.
 
 ## The first question
 

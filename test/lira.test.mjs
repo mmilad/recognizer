@@ -75,3 +75,10 @@ test('profilesFromLira needs only the JSON exchange formats', () => {
   assert.equal(p.returns[0].shape, 'projection')
   assert.deepEqual(p.behavior.outputs.map((o) => o.kind), ['identity'])
 })
+
+test('an unresolved operand never turns + into arithmetic', async () => {
+  const source = 'class Title {\n  static prefix = "Chapter "\n  static heading = (n: number) => this.prefix + n\n}'
+  const { results } = await analyzeWithLira({ from: 'ts', source })
+  const heading = results.find((r) => r.profile.name === 'heading')
+  assert.notEqual(verdicts(heading).calculator, 'supported')
+})

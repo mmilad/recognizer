@@ -20,7 +20,7 @@
     "compare:lira": "node test/lira-compare.mjs"
   },
   "dependencies": {
-    "@mmilad/lira": "github:mmilad/lira#e406945",
+    "@mmilad/lira": "github:mmilad/lira#93d908a",
     "typescript": "5.9.3"
   }
 }
