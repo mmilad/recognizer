@@ -21,7 +21,7 @@
     "review:corpus": "node test/corpus-review.mjs"
   },
   "dependencies": {
-    "@mmilad/lira": "github:mmilad/lira#91514bb437388db8a2db6522cb103aa19a2283ac",
+    "@mmilad/lira": "github:mmilad/lira#fe1152d05c3c849fd2b692bbcb5ac287bca1154e",
     "typescript": "5.9.3"
   }
 }

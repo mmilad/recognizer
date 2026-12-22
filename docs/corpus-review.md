@@ -56,9 +56,10 @@ and `npm run compare:lira -- --cases`. No corpus file was executed.
 | Lira pin | Catalog located | All ten labels agree | Corpus located |
 | --- | ---: | ---: | ---: |
 | `93d908a33da1aabd1db59db473154355194cde13` | 150/156 | 126/156 | 5/13 |
-| `91514bb437388db8a2db6522cb103aa19a2283ac` | 153/156 | 132/156 | 5/13 |
+| 91514bb437388db8a2db6522cb103aa19a2283ac | 153/156 | 132/156 | 5/13 |
+| e1152d05c3c849fd2b692bbcb5ac287bca1154e | 153/156 | 132/156 | 7/13 |
 
-Both pins had zero ambiguous matches and zero unreadable inputs. The current
+All three pins had zero ambiguous matches and zero unreadable inputs. The current
 pin has one direct opposite catalog verdict, for the `forward-all` delegation
 case (spread forwarding). Agreement is not accuracy.
 
@@ -69,12 +70,12 @@ The real source corpus produced one opposite role verdict with Lira
 heuristic false positives against the hand labels, not a basis for a
 general accuracy claim.
 
-Lira missed one nested TypeScript function and all seven Python callables.
-For `colorsys.py` Lira preserves unannotated function declarations as opaque
-`FunctionDefinition` nodes with no issue. Minimal example:
-`def f(x): return x` (write the return on a separately indented line).
-A parameter annotation alone or return annotation alone still leaves the
-declaration opaque; `def f(x: int) -> int:` with the same body is modeled.
-These are missing profiles, not seven negative role verdicts. Broader
-Python coverage requires callable structure from Lira, with unknown
-types left unknown. The corpus does not gate Pointer integration.
+The previous pin missed one nested TypeScript function and all seven Python
+callables. The new pin preserves the unannotated `rgb_to_yiq` and `_v` as
+uniquely located profiles (2/7 Python, up from 0/7), without marking any role
+supported; both calculator verdicts stay undecided. There are no new opposite
+verdicts. The same nested TypeScript function and five Python declarations
+(`yiq_to_rgb`, `rgb_to_hls`, `hls_to_rgb`, `rgb_to_hsv`, `hsv_to_rgb`) remain
+missing. Missing profiles are not negative role verdicts. This is measured
+coverage on this corpus, not proof that arbitrary Python files are supported
+or that Pointer is ready to consume the adapter.
