@@ -234,6 +234,36 @@ test('a forwarded await is delegation when structured and undecided when opaque'
   }
 })
 
+const hiddenSecond = (name, call) => [
+  'declare function forward(x: number): number',
+  name,
+  `function run(x: number): number { switch(x) { case 0: ${call}(x); break; } return forward(x); }`,
+].join('\n')
+
+for (const [label, source] of [
+  ['a Unicode name', hiddenSecond('declare function 処理(x: number): void', '処理')],
+  ['an escaped name', hiddenSecond('declare function 処理(x: number): void', String.raw`\u51e6\u7406`)],
+  ...['if', 'for', 'switch', 'return'].map((k) => [`a member named ${k}`,
+    hiddenSecond(`declare const obj: { ${k}(x: number): void }`, `obj.${k}`)]),
+]) test(`a hidden second call through ${label} keeps delegation from being supported`, async () => {
+  const direct = analyze(source).find((x) => x.profile.name === 'run')
+  assert.equal(verdicts(direct).delegator, 'rejected')
+  const { results } = await analyzeWithLira({ from: 'ts', source })
+  const r = results.find((x) => x.profile.name === 'run')
+  assert.notEqual(verdicts(r).delegator, 'supported')
+  const opaque = r.profile.behavior.opaque ?? []
+  if (opaque.length > 0) {
+    // The installed Lira keeps `switch` opaque: its call is read from the text.
+    assert.deepEqual(opaque.map((o) => o.calls), [1])
+    assert.equal(verdicts(r).delegator, 'undecided')
+    assert.ok(r.decisions.find((d) => d.role === 'delegator').missing
+      .includes('An unmodeled construct could hide a second call.'))
+  } else {
+    assert.equal(r.profile.behavior.calls.length, 2)
+    assert.equal(verdicts(r).delegator, 'rejected')
+  }
+})
+
 function awaitUnit(value) {
   const fn = { op: 'define', kind: 'function', name: 'fetchOne', modifiers: { async: true },
     params: [{ name: 'id', type: 'string' }], returns: null, body: [{ op: 'return', value }] }

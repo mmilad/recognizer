@@ -107,6 +107,30 @@ test('opaque text: literals that look like comments or quotes do not hide later 
     assert.deepEqual(opaqueEffects(text, language), { calls, writes }, language + ': ' + text)
 })
 
+test('opaque text: Unicode and escaped names call, keywords after a dot are member names', () => {
+  const cases = [
+    ['ts', 'switch(x) { case 0: 処理(x); break; }', 1, false],
+    ['ts', String.raw`switch(x) { case 0: \u51e6\u7406(x); break; }`, 1, false],
+    ['ts', String.raw`\u{51e6}理(x)`, 1, false],
+    ['ts', 'if (x) ünterschrift?.(x)', 1, false],
+    ['ts', '処理`label`', 1, false],
+    ['ts', 'const v = new 処理', 1, false],
+    ['ts', '@処理\nclass Box {}', 1, false],
+    ['ts', 'obj.if(x)', 1, false],
+    ['ts', 'obj.for(x)', 1, false],
+    ['ts', 'obj.switch(x)', 1, false],
+    ['ts', 'obj.return(x)', 1, false],
+    ['ts', 'obj?.if(x)', 1, false],
+    ['ts', 'obj\n  .for (x)', 1, false],
+    ['ts', 'obj.function(x); save(x)', 2, false],
+    ['ts', 'if (x) { return (y) }', 0, false],
+    ['py', '処理(x)', 1, false],
+    ['py', 'if 処理(x): pass', 1, false],
+  ]
+  for (const [language, text, calls, writes] of cases)
+    assert.deepEqual(opaqueEffects(text, language), { calls, writes }, language + ': ' + text)
+})
+
 test('opaque text that cannot be read is never read as free of effects', () => {
   const unread = { calls: 0, writes: true, unread: true }
   for (const [text, language] of [

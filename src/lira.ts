@@ -34,6 +34,24 @@ const PY_KEYWORDS = new Set([
   'if', 'elif', 'while', 'for', 'in', 'not', 'and', 'or', 'return', 'yield', 'await', 'assert', 'with',
   'except', 'lambda', 'is', 'del', 'raise', 'else', 'from', 'import', 'global', 'nonlocal',
 ])
+// Identifiers as the languages define them: Unicode letters and, in
+// TypeScript, `\uXXXX` and `\u{X}` escapes. Use with the `u` flag.
+const ESCAPE = String.raw`\\u(?:[0-9a-fA-F]{4}|\{[0-9a-fA-F]+\})`
+const ID_START = String.raw`(?:[\p{ID_Start}$_]|${ESCAPE})`
+const ID_PART = String.raw`(?:[\p{ID_Continue}$\u200c\u200d]|${ESCAPE})`
+const IDENT = `${ID_START}${ID_PART}*`
+const IDENT_CHAR = /[\p{ID_Continue}$\u200c\u200d\\]/u
+const CALL = new RegExp(String.raw`(${IDENT}|[)\]>])\s*(?:\?\.\s*)?\(`, 'gu')
+const DECORATOR = new RegExp(String.raw`(?:^|\n)[ \t]*@${ID_START}`, 'gu')
+const BARE_NEW = new RegExp(String.raw`(?<![\p{ID_Continue}$\\])new\s+${IDENT}(?:\s*\.\s*${IDENT})*(?![\p{ID_Continue}$\u200c\u200d\\.]|\s*[(<])`, 'gu')
+
+// Whether the word at `i` follows a member access (`.` or `?.`). A keyword
+// there is a property name, as in `obj.if(x)`, not the keyword.
+function afterDot(text: string, i: number): boolean {
+  let j = i - 1
+  while (j >= 0 && /\s/.test(text[j]!)) j--
+  return text[j] === '.' && text[j - 1] !== '.'
+}
 
 // Thrown when text cannot be read to its end, for example an unterminated
 // string or bracket. The scan then reports every effect as possible instead
@@ -165,12 +183,13 @@ function directText(text: string, py: boolean): string {
   let out = ''
   for (let i = 0; i < text.length;) {
     const c = text[i]!
-    const word = (w: string) => text.startsWith(w, i) && !/[\w$]/.test(text[i - 1] ?? '') && !/[\w$]/.test(text[i + w.length] ?? '')
+    const word = (w: string) => text.startsWith(w, i) && !IDENT_CHAR.test(text[i - 1] ?? '')
+      && !IDENT_CHAR.test(text[i + w.length] ?? '') && !afterDot(text, i)
     const fString = py && /(^|[^\w])[rR]?[fF][rR]?$/.test(text.slice(Math.max(0, i - 3), i))
     if ((!py && c === '`') || (fString && (c === '"' || c === "'"))) {
       const { end, parts } = embedded(text, i, py)
       const inner = parts.map((p) => directText(p, py)).join(' ')
-      out += !py && /[\w$)\]]\s*$/.test(out) ? '(' + inner + ')' : ' ' + inner + ' '
+      out += !py && /[\p{ID_Continue}$\u200c\u200d)\]]\s*$/u.test(out) ? '(' + inner + ')' : ' ' + inner + ' '
       i = end
     } else if ((!py && text.startsWith('//', i)) || (py && c === '#')) {
       const end = text.indexOf('\n', i)
@@ -254,15 +273,17 @@ export function opaqueEffects(text: unknown, language: unknown, binding = false)
     : /\+\+|--|<<=|>>>?=|\bdelete\b|\bthrow\b/.test(code)) writes = true
   const keywords = py ? PY_KEYWORDS : TS_KEYWORDS
   let calls = 0
-  for (const m of code.matchAll(/([A-Za-z_$][\w$]*|[)\]>])\s*(?:\?\.\s*)?\(/g)) {
-    // `class Name(` declares a class, it does not call.
+  for (const m of code.matchAll(CALL)) {
+    // `class Name(` declares a class, it does not call. A keyword after `.`
+    // or `?.` is a member name, so `obj.if(x)` calls.
     const index = m.index ?? 0
     const declares = /\bclass\s+$/.test(code.slice(Math.max(0, index - 8), index))
-    if (!keywords.has(m[1]!) && !declares) calls++
+    const keyword = keywords.has(m[1]!) && !afterDot(code, index)
+    if (!keyword && !declares) calls++
   }
   // A decorator calls its function. `new Name` without parentheses constructs.
-  calls += [...code.matchAll(/(^|\n)[ \t]*@[A-Za-z_$]/g)].length
-  if (!py) calls += [...code.matchAll(/\bnew\s+[A-Za-z_$][\w$.]*(?![\w$.]|\s*[(<])/g)].length
+  calls += [...code.matchAll(DECORATOR)].length
+  if (!py) calls += [...code.matchAll(BARE_NEW)].length
   return { calls, writes }
 }
 
