@@ -18,7 +18,10 @@
     "analyze": "node analyze.mjs",
     "serve": "node serve.mjs",
     "compare:lira": "node test/lira-compare.mjs",
-    "review:corpus": "node test/corpus-review.mjs"
+    "review:corpus": "node test/corpus-review.mjs",
+    "gaps:corpus": "node test/corpus-gaps.mjs",
+    "corpus:verify": "node test/corpus-verify.mjs",
+    "corpus:fetch": "node test/corpus-verify.mjs --fetch"
   },
   "dependencies": {
     "@mmilad/lira": "github:mmilad/lira#fe1152d05c3c849fd2b692bbcb5ac287bca1154e",

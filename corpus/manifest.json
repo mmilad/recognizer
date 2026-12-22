@@ -1,12 +1,17 @@
 {
   "format": "recognizer-corpus/v1",
   "note": "Whole real source files, copied without changes. Labels are one reviewer's hand judgment made from reading the source, before any adapter output was seen. A role name means Yes, a leading ? means Unsure, an omitted role means No. Recognizer parses these files and never executes them.",
+  "scope": "In every file with an upstream pin, each callable with a body that is declared by name is judged: functions, methods, constructors, accessors and arrows bound to a name. Anonymous callbacks, lambdas and generator expressions are not judged. Python __init__ is judged under that name; the runner also accepts a profile named constructor on the same line.",
   "sources": [
     {
       "file": "python/colorsys.py",
       "from": "py",
       "origin": "CPython 3.12.9, Lib/colorsys.py, copied from a local CPython 3.12.9 installation; upstream https://github.com/python/cpython/blob/v3.12.9/Lib/colorsys.py",
       "license": "PSF License Version 2 with the BeOpen, CNRI and CWI terms CPython ships; full text in python/LICENSE, copyright notice in python/NOTICE",
+      "upstream": {
+        "repository": "python/cpython", "tag": "v3.12.9", "revision": "fdb81425a9ad683f8c24bf5cbedc9b96baf00cd2",
+        "path": "Lib/colorsys.py", "blob": "e97f91718a3a30a4dbe502a7ff2fa30cb7b8ac3a", "size": 4062
+      },
       "callables": [
         {
           "name": "rgb_to_yiq", "line": 40, "labels": "calculator transformer",
@@ -42,6 +47,132 @@
           "name": "hsv_to_rgb", "line": 145, "labels": "calculator transformer",
           "evidence": "Calls int, computes p, q and t, then selects one of six tuples by sector. Falls off the end after the last if, which returns None in Python.",
           "uncertainty": "The implicit None path is unreachable by the comment but not by syntax. An adapter that does not model fall-through sees only tuple returns."
+        }
+      ]
+    },
+    {
+      "file": "python/itsdangerous/encoding.py",
+      "from": "py",
+      "origin": "pallets/itsdangerous 2.2.0, src/itsdangerous/encoding.py. One module of a package; it imports BadData from the sibling module exc.py, which is not copied.",
+      "license": "BSD-3-Clause, Copyright 2011 Pallets; full text in python/itsdangerous/LICENSE.txt",
+      "upstream": {
+        "repository": "pallets/itsdangerous", "tag": "2.2.0", "revision": "096c8d42545d3b68ea21a4f890fb2b2d8979c0bd",
+        "path": "src/itsdangerous/encoding.py", "blob": "f5ca80f905c9bb29b993c437a89174e668704658", "size": 1409
+      },
+      "notices": [
+        { "file": "python/itsdangerous/LICENSE.txt", "path": "LICENSE.txt", "blob": "7b190ca6712aa09eede3e6de79f68d7fa29072da", "size": 1475 }
+      ],
+      "callables": [
+        {
+          "name": "want_bytes", "line": 11, "labels": "transformer",
+          "evidence": "Fully annotated. If s is a str it is replaced by s.encode(encoding, errors); either way s is returned. Converts text to bytes and passes bytes through.",
+          "uncertainty": "The conversion reassigns the parameter, which an adapter may read as a write. s.encode is a str method only after isinstance narrows str | bytes, so a receiver-type rule needs narrowing to count it. Delegator is No: the call result is returned only on one branch."
+        },
+        {
+          "name": "base64_encode", "line": 20, "labels": "transformer",
+          "evidence": "Normalizes the argument with want_bytes, then returns base64.urlsafe_b64encode(...).rstrip(b\"=\"). A pipeline of conversions.",
+          "uncertainty": "Three calls in a row are one conversion, not orchestration. The parameter is named string and shadows the imported string module inside the function. Delegator is No because rstrip postprocesses the result."
+        },
+        {
+          "name": "base64_decode", "line": 28, "labels": "transformer ?validator",
+          "evidence": "Normalizes to ASCII bytes, pads with b\"=\" * (-len(string) % 4), returns base64.urlsafe_b64decode(string) inside try, and raises BadData from TypeError or ValueError.",
+          "uncertainty": "The raise translates a decoding failure rather than checking a precondition, so validator is Unsure. The padding arithmetic is incidental; calculator is No. try/except is control flow that an adapter may keep opaque."
+        },
+        {
+          "name": "int_to_bytes", "line": 49, "labels": "transformer",
+          "evidence": "Returns _int_to_bytes(num).lstrip(b\"\\x00\"): packs an integer to big-endian bytes and strips leading zeros.",
+          "uncertainty": "_int_to_bytes is a module alias of struct.Struct(\">Q\").pack, known only from module-level assignments. Delegator is No: lstrip postprocesses the forwarded call."
+        },
+        {
+          "name": "bytes_to_int", "line": 53, "labels": "transformer",
+          "evidence": "Returns _bytes_to_int(bytestr.rjust(8, b\"\\x00\"))[0]: pads to eight bytes and unpacks one integer.",
+          "uncertainty": "The [0] picks the only element of the unpacked tuple, which is incidental to the conversion; selector is No. _bytes_to_int is a module alias wrapped in typing.cast."
+        }
+      ]
+    },
+    {
+      "file": "python/requests/structures.py",
+      "from": "py",
+      "origin": "psf/requests v2.32.3, src/requests/structures.py. Two classes of a package module; it imports Mapping and MutableMapping from the sibling module compat.py, which is not copied.",
+      "license": "Apache License 2.0; license text in python/requests/LICENSE and the project NOTICE in python/requests/NOTICE, both copied without changes. The source file is unmodified.",
+      "upstream": {
+        "repository": "psf/requests", "tag": "v2.32.3", "revision": "0e322af87745eff34caffe4df68456ebc20d9068",
+        "path": "src/requests/structures.py", "blob": "188e13e4829591facb23ae0e2eda84b9807cb818", "size": 2912
+      },
+      "notices": [
+        { "file": "python/requests/LICENSE", "path": "LICENSE", "blob": "67db8588217f266eb561f75fae738656325deac9", "size": 10142 },
+        { "file": "python/requests/NOTICE", "path": "NOTICE", "blob": "1ff62db688277b77c83c1766dac7f165364d3528", "size": 38 }
+      ],
+      "callables": [
+        {
+          "name": "__init__", "line": 40, "labels": "",
+          "evidence": "CaseInsensitiveDict constructor. Writes self._store = OrderedDict(), replaces a None data with {}, then calls self.update(data, **kwargs).",
+          "uncertainty": "Initializes receiver state; none of the ten roles fits. Two calls are initialization, not a workflow, so orchestrator is No."
+        },
+        {
+          "name": "__setitem__", "line": 46, "labels": "",
+          "evidence": "Writes self._store[key.lower()] = (key, value). Contains a full-line comment.",
+          "uncertainty": "A pure mutator. The fresh tuple is stored, not returned, so factory is No."
+        },
+        {
+          "name": "__getitem__", "line": 51, "labels": "selector",
+          "evidence": "Returns self._store[key.lower()][1]: looks up an entry of receiver state and selects its second element.",
+          "uncertainty": "The lookup can raise KeyError implicitly; there is no visible throw, so validator is No."
+        },
+        {
+          "name": "__delitem__", "line": 54, "labels": "",
+          "evidence": "del self._store[key.lower()]. Removes an entry from receiver state.",
+          "uncertainty": "A pure mutator."
+        },
+        {
+          "name": "__iter__", "line": 57, "labels": "mapper transformer",
+          "evidence": "Returns a generator expression that projects the cased key out of each stored (key, value) pair.",
+          "uncertainty": "The projection happens inside a generator expression, which an adapter may keep opaque or treat as a nested callable."
+        },
+        {
+          "name": "__len__", "line": 60, "labels": "delegator",
+          "evidence": "Returns len(self._store) unchanged: forwards one receiver field to one call.",
+          "uncertainty": "The forwarded value is receiver state, not a parameter. A delegator rule that only counts forwarded parameters will not support it."
+        },
+        {
+          "name": "lower_items", "line": 63, "labels": "mapper transformer",
+          "evidence": "Returns a generator of (lowerkey, keyval[1]) pairs over self._store.items(): projects each entry into a new pair.",
+          "uncertainty": "As __iter__, the projection is inside a generator expression. The new pairs are tuples, not records."
+        },
+        {
+          "name": "__eq__", "line": 67, "labels": "?predicate",
+          "evidence": "Converts a Mapping argument to CaseInsensitiveDict and returns dict(self.lower_items()) == dict(other.lower_items()); any other argument returns NotImplemented. Contains a full-line comment.",
+          "uncertainty": "The equality is a boolean condition, but the NotImplemented sentinel path is not boolean, and the parameter is reassigned. Several calls build the compared values; orchestrator is No."
+        },
+        {
+          "name": "copy", "line": 76, "labels": "factory",
+          "evidence": "Returns CaseInsensitiveDict(self._store.values()): a fresh instance of the same class.",
+          "uncertainty": "In Python a class call and a function call have the same syntax; recognizing construction requires knowing that the name is the enclosing class. A comment line precedes the def."
+        },
+        {
+          "name": "__repr__", "line": 79, "labels": "transformer ?formatter",
+          "evidence": "Returns str(dict(self.items())): converts receiver contents to text.",
+          "uncertainty": "The text is a debugging representation produced by str, not composed from literal text, so formatter is Unsure."
+        },
+        {
+          "name": "__init__", "line": 86, "labels": "",
+          "evidence": "LookupDict constructor. Writes self.name = name and calls super().__init__().",
+          "uncertainty": "Initialization only. The super call is not delegation of a result."
+        },
+        {
+          "name": "__repr__", "line": 90, "labels": "formatter transformer",
+          "evidence": "Returns the f-string f\"<lookup '{self.name}'>\": literal text around one receiver field.",
+          "uncertainty": "The composed text is a debugging representation, but it composes literal text and receiver data exactly as the formatter definition says."
+        },
+        {
+          "name": "__getitem__", "line": 93, "labels": "selector ?delegator",
+          "evidence": "Returns self.__dict__.get(key, None): looks a key up in the instance attributes. A comment and a blank line precede the return.",
+          "uncertainty": "Forwarding the key to one call and returning its result unchanged also fits delegation. The explicit None default is a literal, not a forwarded argument."
+        },
+        {
+          "name": "get", "line": 98, "labels": "selector ?delegator",
+          "evidence": "Returns self.__dict__.get(key, default): forwards both parameters to one lookup on instance attributes.",
+          "uncertainty": "The method name get is defined here, so it must not be read as a standard method. The call on self.__dict__ is a dict get only by Python semantics."
         }
       ]
     },
@@ -88,6 +219,207 @@
           "name": "classify", "line": 24, "labels": "validator ?factory",
           "evidence": "Throws inside an if when the profile version is not 1, then accumulates spans and returns one of three fresh Decision records built with object spread.",
           "uncertainty": "The throw guards a precondition, so validator fits by definition, though the main purpose is classification. The returned records use spread, which may be opaque to Lira."
+        }
+      ]
+    },
+    {
+      "file": "typescript/immer/common.ts",
+      "from": "ts",
+      "origin": "immerjs/immer v10.1.1, src/utils/common.ts. One module of a library; it imports types, constants and die from ../internal, which is not copied.",
+      "license": "MIT, Copyright (c) 2017 Michel Weststrate; full text in typescript/immer/LICENSE",
+      "upstream": {
+        "repository": "immerjs/immer", "tag": "v10.1.1", "revision": "e2d222bd4fb26abded04075c936290715e9ee335",
+        "path": "src/utils/common.ts", "blob": "692157b7e7022f16b56b1896bdb3e07243e20397", "size": 5866
+      },
+      "notices": [
+        { "file": "typescript/immer/LICENSE", "path": "LICENSE", "blob": "c01411588adb07c56b6bb0cbf50aa112589df1eb", "size": 1074 }
+      ],
+      "callables": [
+        {
+          "name": "isDraft", "line": 19, "labels": "predicate",
+          "evidence": "Returns !!value && !!value[DRAFT_STATE]. Declared boolean.",
+          "uncertainty": "DRAFT_STATE is an imported key; the computed access is a read, not a call."
+        },
+        {
+          "name": "isDraftable", "line": 25, "labels": "predicate",
+          "evidence": "Returns false for a falsy value, otherwise a disjunction of isPlainObject, Array.isArray, two !! reads, isMap and isSet. Declared boolean.",
+          "uncertainty": "Four calls inside one boolean expression are one condition, not orchestration. Optional chaining value.constructor?.[DRAFTABLE] may be opaque."
+        },
+        {
+          "name": "isPlainObject", "line": 39, "labels": "predicate",
+          "evidence": "Every return is true, false or a boolean conjunction comparing a constructor with Object. Declared boolean.",
+          "uncertainty": "Uses locals proto and Ctor; local aliases are outside the profile. Function.toString.call is a standard call on the Function namespace."
+        },
+        {
+          "name": "original", "line": 59, "labels": "selector ?validator",
+          "evidence": "Implementation signature after one overload. Calls die(15, value) if value is not a draft, then returns value[DRAFT_STATE].base_.",
+          "uncertainty": "die throws, but only inside an imported function, so no throw is visible in this file. The overload declaration on line 58 has no body and is not a callable."
+        },
+        {
+          "name": "each", "line": 73, "labels": "",
+          "evidence": "Iterates own keys or entries and calls the iter callback for each. Returns nothing.",
+          "uncertainty": "The work happens in anonymous callbacks passed to forEach, which are not judged. Calling a parameter is a side effect of unknown extent. Orchestrator is No: one callback per element is iteration, not a workflow."
+        },
+        {
+          "name": "getArchtype", "line": 84, "labels": "?selector",
+          "evidence": "Reads thing[DRAFT_STATE]; returns state.type_ if present, otherwise one of four ArchType members chosen by Array.isArray, isMap and isSet.",
+          "uncertainty": "One branch selects a field, the others classify into an enum. The returned value is a classification, which none of the roles names."
+        },
+        {
+          "name": "has", "line": 98, "labels": "predicate",
+          "evidence": "Returns thing.has(prop) for a Map, otherwise Object.prototype.hasOwnProperty.call(thing, prop). Declared boolean.",
+          "uncertainty": "thing is any, so thing.has has no known receiver type; the boolean result is known from the declared return type."
+        },
+        {
+          "name": "get", "line": 105, "labels": "selector",
+          "evidence": "Returns thing.get(prop) for a Map, otherwise thing[prop].",
+          "uncertainty": "A // @ts-ignore comment precedes the return. The get method is called on a union that includes AnyMap, which is an imported type."
+        },
+        {
+          "name": "set", "line": 111, "labels": "",
+          "evidence": "Writes into a Map, Set or object chosen by getArchtype. Returns nothing.",
+          "uncertainty": "A pure mutator. The writes go through method calls on a parameter for Map and Set, and through an element assignment otherwise."
+        },
+        {
+          "name": "is", "line": 120, "labels": "predicate",
+          "evidence": "SameValue equality: returns x !== 0 || 1 / x === 1 / y when x === y, else x !== x && y !== y. Declared boolean.",
+          "uncertainty": "1 / x is arithmetic inside a comparison, so a calculator rule may fire; judged No because the result is boolean. Contains a comment line with a URL."
+        },
+        {
+          "name": "isMap", "line": 130, "labels": "predicate",
+          "evidence": "Returns target instanceof Map. Declared as a type guard.",
+          "uncertainty": "The declared result is a type predicate, not the keyword boolean."
+        },
+        {
+          "name": "isSet", "line": 135, "labels": "predicate",
+          "evidence": "Returns target instanceof Set. Declared as a type guard.",
+          "uncertainty": "Same as isMap."
+        },
+        {
+          "name": "latest", "line": 139, "labels": "selector",
+          "evidence": "Returns state.copy_ || state.base_: selects one of two fields of the parameter.",
+          "uncertainty": "ImmerState is an imported type, so the field types are unknown."
+        },
+        {
+          "name": "shallowCopy", "line": 144, "labels": "factory",
+          "evidence": "Every return builds a fresh value: new Map, new Set, Array.prototype.slice.call, Object.create with descriptors, an object spread or Object.assign onto Object.create(proto).",
+          "uncertainty": "The strict path writes to a local descriptors object and deletes a key from it; these are local writes. Many calls and branches may match the orchestrator structure; judged No."
+        },
+        {
+          "name": "freeze", "line": 198, "labels": "",
+          "evidence": "Implementation signature after one overload. Assigns a throwing function to four members of obj, calls Object.freeze(obj), recursively freezes entries when deep, and returns obj.",
+          "uncertainty": "Mutates and returns its argument; none of the ten roles fits. Returning the parameter unchanged is not selection. The recursion runs in an anonymous callback."
+        },
+        {
+          "name": "dontMutateFrozenCollections", "line": 211, "labels": "",
+          "evidence": "Calls die(2) unconditionally. Returns nothing.",
+          "uncertainty": "die throws, but the throw is in an imported function and there is no branch, so validator is No. One call without forwarded arguments or a returned result is not delegation."
+        },
+        {
+          "name": "isFrozen", "line": 215, "labels": "predicate delegator",
+          "evidence": "Returns Object.isFrozen(obj): forwards its parameter to one standard call and returns the boolean unchanged.",
+          "uncertainty": "Object is a standard namespace that this file does not rebind."
+        }
+      ]
+    },
+    {
+      "file": "typescript/ky/merge.ts",
+      "from": "ts",
+      "origin": "sindresorhus/ky v1.7.2, source/utils/merge.ts. One module of a library; it imports types from ../types and isObject from the sibling module is.ts, included for the project gap probe; the type files are not copied.",
+      "license": "MIT, Copyright (c) Sindre Sorhus; full text in typescript/ky/license",
+      "upstream": {
+        "repository": "sindresorhus/ky", "tag": "v1.7.2", "revision": "3ba40cc6333cf1847c02c51744e22ab7c04407f5",
+        "path": "source/utils/merge.ts", "blob": "525d49b5628428da986ffd32845a9d98cb542ee9", "size": 2584
+      },
+      "companions": [{"file":"typescript/ky/is.ts","path":"source/utils/is.ts","blob":"b8dead96b23f8fd041101bb2c6a7c4134487922c","size":163}],
+      "notices": [
+        { "file": "typescript/ky/license", "path": "license", "blob": "fa7ceba3eb4a9657a9db7f3ffca4e4e97a9019de", "size": 1117 }
+      ],
+      "callables": [
+        {
+          "name": "validateAndMerge", "line": 5, "labels": "validator ?delegator",
+          "evidence": "Exported arrow with a rest parameter. Throws a TypeError inside a loop when a source is neither an object nor undefined, then returns deepMerge({}, ...sources).",
+          "uncertainty": "The returned call forwards the rest parameter through spread and adds a literal {}, so delegation is Unsure. The throw sits inside a for-of loop."
+        },
+        {
+          "name": "mergeHeaders", "line": 15, "labels": "factory",
+          "evidence": "Builds a fresh Headers from source1, copies or deletes each entry of source2 through result.set and result.delete, and returns the fresh result.",
+          "uncertainty": "The writes go to a local fresh object through method calls; an adapter may count them as writes. globalThis.Headers is a standard constructor reached through globalThis."
+        },
+        {
+          "name": "newHookValue", "line": 31, "labels": "?factory",
+          "evidence": "Returns a fresh empty array when the incoming property is explicitly undefined, otherwise deepMerge of the original and incoming arrays.",
+          "uncertainty": "One branch constructs an array literal, the other returns a merge result whose freshness is known only from deepMerge's body in the same file."
+        },
+        {
+          "name": "mergeHooks", "line": 37, "labels": "mapper ?factory",
+          "evidence": "Returns a new record with four fields, each computed by newHookValue from the same-named field of the inputs.",
+          "uncertainty": "Each field projects an input field through a call rather than directly. Four calls to the same helper are one construction, not orchestration."
+        },
+        {
+          "name": "deepMerge", "line": 47, "labels": "factory",
+          "evidence": "Generic arrow with a rest parameter. Accumulates a fresh array or object through spreads, recurses into nested objects, merges hooks and headers with mergeHooks and mergeHeaders, and returns the accumulated value.",
+          "uncertainty": "Writes go to the local accumulator. Several helper calls inside branches and loops match the orchestrator structure; judged No because they compute one merge."
+        }
+      ]
+    },
+    {
+      "file": "typescript/vscode/numbers.ts",
+      "from": "ts",
+      "origin": "microsoft/vscode 1.95.0, src/vs/base/common/numbers.ts. Standalone module with functions and three small classes.",
+      "license": "MIT, Copyright (c) 2015 - present Microsoft Corporation; full text in typescript/vscode/LICENSE.txt, file header kept",
+      "upstream": {
+        "repository": "microsoft/vscode", "tag": "1.95.0", "revision": "912bb683695358a54ae0c670461738984cbb5b95",
+        "path": "src/vs/base/common/numbers.ts", "blob": "ab4c9f92e06292903d509d63c76f1d831d52c2f2", "size": 2355
+      },
+      "notices": [
+        { "file": "typescript/vscode/LICENSE.txt", "path": "LICENSE.txt", "blob": "0ac28ee234d232ac0691f39cebf95bf6b2a763a5", "size": 1088 }
+      ],
+      "callables": [
+        {
+          "name": "clamp", "line": 6, "labels": "calculator",
+          "evidence": "Returns Math.min(Math.max(value, min), max).",
+          "uncertainty": "Two nested Math calls are one computation, not orchestration. Delegator is No: the inner result is postprocessed."
+        },
+        {
+          "name": "rot", "line": 10, "labels": "calculator",
+          "evidence": "Returns (modulo + (index % modulo)) % modulo.",
+          "uncertainty": "None beyond the general limits."
+        },
+        {
+          "name": "getNext", "line": 17, "labels": "",
+          "evidence": "Returns this._next++: reads and increments a receiver field.",
+          "uncertainty": "The increment is arithmetic, but the method's purpose is a stateful counter with a receiver write; calculator is No by judgment."
+        },
+        {
+          "name": "update", "line": 27, "labels": "?calculator",
+          "evidence": "MovingAverage: writes the running mean into this._val with arithmetic, increments this._n, returns this._val.",
+          "uncertainty": "The result is computed, but through receiver writes rather than a pure expression."
+        },
+        {
+          "name": "value", "line": 33, "labels": "selector",
+          "evidence": "MovingAverage getter returning this._val.",
+          "uncertainty": "Selection from the receiver rather than from a parameter."
+        },
+        {
+          "name": "constructor", "line": 47, "labels": "",
+          "evidence": "SlidingWindowAverage: writes a fresh Array(size) to this._values and fills it with zeros.",
+          "uncertainty": "Initialization only. The fresh array is stored, not returned."
+        },
+        {
+          "name": "update", "line": 52, "labels": "?calculator",
+          "evidence": "SlidingWindowAverage: replaces one slot of a ring buffer, updates the running sum and count, writes the mean into this._val and returns it.",
+          "uncertainty": "As MovingAverage.update, the arithmetic flows through receiver writes. A branch guards the count increment."
+        },
+        {
+          "name": "value", "line": 68, "labels": "selector",
+          "evidence": "SlidingWindowAverage getter returning this._val.",
+          "uncertainty": "Same as the MovingAverage getter."
+        },
+        {
+          "name": "isPointWithinTriangle", "line": 74, "labels": "predicate ?calculator",
+          "evidence": "Computes barycentric coordinates in fourteen const locals with arithmetic, then returns u >= 0 && v >= 0 && u + v < 1.",
+          "uncertainty": "The arithmetic serves a boolean answer, so calculator is Unsure. The return reads locals; local aliases are outside the profile, so the comparison inputs are not traced to parameters. No declared return type."
         }
       ]
     }
