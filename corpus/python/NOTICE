@@ -1,8 +1,9 @@
 colorsys.py was copied from Lib/colorsys.py of a local CPython 3.12.9
 installation (Windows installer). It corresponds to the v3.12.9 tag:
 https://github.com/python/cpython/blob/v3.12.9/Lib/colorsys.py
-The copy was not compared byte for byte with that URL. The runner prints a
-SHA-256 so a reviewer can do that.
+corpus/manifest.json pins commit fdb81425a9ad683f8c24bf5cbedc9b96baf00cd2
+(tag v3.12.9) and the upstream git blob hash of the file.
+npm run corpus:verify compares the copy with that hash byte for byte.
 
 Copyright (c) 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010,
 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023 Python Software Foundation;

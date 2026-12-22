@@ -95,7 +95,7 @@ Opaque text appears as `behavior.opaque` with the number of call sites and wheth
 
 Method names count only on a receiver of the matching standard type, known from a literal, a type annotation, a local type alias or a standard namespace that the source does not rebind. `rows.map(f)` on `rows: Row[]` is a collection map. `catalog.map(id)` on a lookup interface, `svc.test(x)` returning text and `svc.map(x)` on an unknown external are ordinary calls. `user.roles.includes(x)` on an unresolved `User` type is therefore no longer a predicate.
 
-See the [whole-file corpus review](docs/corpus-review.md) for real TypeScript and Python files with hand-judged roles. Run it with `npm run review:corpus`.
+See the [whole-file corpus review](docs/corpus-review.md) for real TypeScript and Python files with hand-judged roles. Third-party files are pinned to an upstream commit and git blob hash with their license notices. Run `npm run corpus:verify` to check the copies, `npm run review:corpus` for coverage and verdicts per adapter and language, and `npm run gaps:corpus` for minimal repros of coverage gaps.
 
 ## The first question
 
