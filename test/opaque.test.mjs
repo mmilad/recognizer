@@ -180,3 +180,16 @@ test('the TypeScript adapter never derives a role from a method name alone', () 
   assert.ok(supported('const lower = (s: string) => s.trim().toLowerCase()', 'lower').includes('transformer'))
   assert.ok(!supported('class Bag { has(x: string) { return x } }\nconst probe = (b: Bag, x: string) => b.has(x)', 'probe').includes('predicate'))
 })
+
+test('opaque return weakens branch-only orchestration, not explicit async coordination', () => {
+  const calls = [step('first', 10), step('second', 30)]
+  const branches = [at(20)]
+  const output = { kind: 'identity', span: at(65) }
+  const opaque = [{ ...hidden(0, false, at(65)), syntax: 'ReturnStatement' }]
+  assert.equal(decision(profile({ calls, branches, outputs: [output] }), 'orchestrator').verdict, 'supported')
+  const partial = { calls, branches, opaque, outputs: [{ ...output, kind: 'unknown' }] }
+  assert.equal(decision(profile(partial), 'orchestrator').verdict, 'undecided')
+  const asyncControl = profile({ ...partial, awaits: [at(10), at(30)] })
+  assert.equal(decision(asyncControl, 'orchestrator').verdict, 'supported')
+  assert.deepEqual(decision(asyncControl, 'orchestrator').evidence, calls.map((c) => c.span))
+})

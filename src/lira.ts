@@ -570,6 +570,11 @@ export function profilesFromLira(unit: LiraUnit, facts: LiraFacts): Profile[] {
         const span = spanOf(at)
         if (x.syntax === 'AwaitExpression') b.awaits.push(span)
         if (x.syntax === 'ThrowStatement') b.throws.push(span)
+        // A preserved return statement is an unknown output, not no output.
+        if (x.syntax === 'ReturnStatement') {
+          b.outputs.push({ kind: 'unknown', span })
+          profile.returns.push({ span, shape: 'unknown', input: false })
+        }
         opaque.push({ span, syntax: String(x.syntax ?? 'unknown'), ...opaqueEffects(x.text, x.language) })
         return
       }

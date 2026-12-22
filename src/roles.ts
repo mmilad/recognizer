@@ -95,6 +95,11 @@ export function classifyRoles(
               (parent) => parent !== c && parent.span.start <= c.span.start && parent.span.end >= c.span.end,
             ),
         )))
+  // Explicit async coordination is evidence even when its return is opaque.
+  // Mere calls plus a branch are weaker: their result may be one calculation.
+  const opaqueReturn = opaque.some((o) => o.syntax === 'ReturnStatement')
+  const explicitCoordination = awaits.length >= 2 || steps.some((c) => c.callee === 'Promise.all')
+  const ambiguousCoordination = coordinating && opaqueReturn && !explicitCoordination
   function decide(
     role: Role,
     match: boolean,
@@ -180,12 +185,14 @@ export function classifyRoles(
     ),
     decide(
       'orchestrator',
-      coordinating,
+      coordinating && !ambiguousCoordination,
       'Coordinates multiple calls across steps, branches or awaits.',
       'No evidence of multiple coordinated operations.',
       steps.map((c) => c.span),
       steps.length >= 2 || (hiddenCalls > 0 && steps.length + hiddenCalls >= 2),
-      steps.length >= 2 ? undefined : 'An unmodeled construct could hide coordinated calls.',
+      ambiguousCoordination
+        ? 'An unmodeled return could change how these calls contribute to the result.'
+        : steps.length >= 2 ? undefined : 'An unmodeled construct could hide coordinated calls.',
     ),
   ]
 }

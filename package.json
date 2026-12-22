@@ -24,7 +24,7 @@
     "corpus:fetch": "node test/corpus-verify.mjs --fetch"
   },
   "dependencies": {
-    "@mmilad/lira": "github:mmilad/lira#fe1152d05c3c849fd2b692bbcb5ac287bca1154e",
+    "@mmilad/lira": "github:mmilad/lira#2ebdcbf3347b09383813df2092a1056b993c122c",
     "typescript": "5.9.3"
   }
 }
