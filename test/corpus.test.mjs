@@ -104,3 +104,22 @@ test('gap repros name their target on the given line, and the TypeScript adapter
     if (r.from === 'ts') assert.ok(locate(analyze(r.source), r.source, r).result, r.id)
   }
 })
+
+test('newly located colorsys returns preserve calls but do not guess supported roles', async () => {
+  const entry = manifest.sources.find((s) => s.file === 'python/colorsys.py')
+  const source = readSource(entry.file)
+  const { results } = await analyzeWithLira({ from: 'py', source })
+  for (const name of ['yiq_to_rgb', 'rgb_to_hls', 'hls_to_rgb', 'rgb_to_hsv', 'hsv_to_rgb']) {
+    const { result } = locate(results, source, entry.callables.find((c) => c.name === name))
+    assert.ok(result, name)
+    const verdicts = Object.fromEntries(result.decisions.map((d) => [d.role, d.verdict]))
+    assert.equal(verdicts.calculator, 'undecided', name)
+    assert.equal(verdicts.transformer, 'undecided', name)
+    assert.ok(!result.decisions.some((d) => d.verdict === 'supported'), name)
+    if (name === 'rgb_to_hls' || name === 'rgb_to_hsv') {
+      assert.deepEqual(result.profile.behavior.calls.map((c) => c.callee), ['max', 'min'])
+      assert.equal(verdicts.orchestrator, 'undecided', name)
+      assert.ok(result.profile.behavior.outputs.some((o) => o.kind === 'unknown'), name)
+    }
+  }
+})

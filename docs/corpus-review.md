@@ -68,7 +68,7 @@ The script measures; it does not assume. Which shape blocks a profile is known o
 
 ## Results
 
-Run with the exact Lira pin in `package.json` (`fe1152d05c3c849fd2b692bbcb5ac287bca1154e`):
+Run with the exact Lira pin in `package.json`:
 
 ```sh
 npm ci
@@ -81,7 +81,7 @@ npm run compare:lira
 
 ### Expanded corpus (63 callables)
 
-Measured on Windows, Node 24.22.3, Lira `fe1152d05c3c849fd2b692bbcb5ac287bca1154e`.
+Baseline measured on Windows, Node 24.22.3, Lira `fe1152d05c3c849fd2b692bbcb5ac287bca1154e`.
 Corpus source and notice hashes passed offline verification. Inputs were parsed, never run.
 
 | Adapter / language | Located | Opaque text among located | Unread scanner among located | Missing | Ambiguous | Unreadable |
@@ -137,8 +137,38 @@ Measured with Node 24.22.3 on Windows using `npm run review:corpus -- --cases` a
 | `91514bb437388db8a2db6522cb103aa19a2283ac` | 153/156 | 132/156 | 5/13 |
 | `fe1152d05c3c849fd2b692bbcb5ac287bca1154e` | 153/156 | 132/156 | 7/13 |
 
-All three pins had zero ambiguous matches and zero unreadable inputs. The current pin has one direct opposite catalog verdict, for the `forward-all` delegation case (spread forwarding). Agreement is not accuracy.
+All three pins had zero ambiguous matches and zero unreadable inputs. That pin has one direct opposite catalog verdict, for the `forward-all` delegation case (spread forwarding). Agreement is not accuracy.
 
 The plain TypeScript adapter located all six judged TypeScript callables. The real source corpus produced one opposite role verdict with Lira (`describeReturn` as orchestrator), and three with the TypeScript adapter (`describeReturn`, `inputOf`, and `classify` as orchestrators). These are heuristic false positives against the hand labels, not a basis for a general accuracy claim.
 
-The previous pin missed one nested TypeScript function and all seven Python callables. The current pin preserves the unannotated `rgb_to_yiq` and `_v` as uniquely located profiles (2/7 Python, up from 0/7), without marking any role supported; both calculator verdicts stay undecided. The same nested TypeScript function and five Python declarations (`yiq_to_rgb`, `rgb_to_hls`, `hls_to_rgb`, `rgb_to_hsv`, `hsv_to_rgb`) remain missing. Missing profiles are not negative role verdicts. This is measured coverage on this corpus, not proof that arbitrary Python files are supported or that Pointer is ready to consume the adapter.
+The previous pin missed one nested TypeScript function and all seven Python callables. That pin preserves the unannotated `rgb_to_yiq` and `_v` as uniquely located profiles (2/7 Python, up from 0/7), without marking any role supported; both calculator verdicts stay undecided. The same nested TypeScript function and five Python declarations (`yiq_to_rgb`, `rgb_to_hls`, `hls_to_rgb`, `rgb_to_hsv`, `hsv_to_rgb`) remain missing. Missing profiles are not negative role verdicts. This is measured coverage on this corpus, not proof that arbitrary Python files are supported or that Pointer is ready to consume the adapter.
+
+### LIRA-94 pin: more profiles, not more certainty
+
+With `2ebdcbf3347b09383813df2092a1056b993c122c` (merged Lira develop),
+the confirmed TypeScript counts above do not change. On the same Windows
+Node 24.22.3 setup, Lira locates 11/26 Python targets, up from 6/26.
+All 11 are partial (zero unread-scanner, zero ambiguous, zero unreadable).
+The remaining 15 missing are the 14 Requests class callables and
+`want_bytes` (multiline signature). The earlier 13-case cohort moves from
+7/13 to 12/13: 7/7 Python and 5/6 TypeScript, with the nested TypeScript
+declaration still missing. The project probe still cannot resolve Ky's
+`./is.js` to its supplied `is.ts` sibling.
+
+Three minimal Python probes now locate partial profiles: bare tuple
+return, body comment, trailing return comment. The other 19 callable
+probes and both Ky project outcomes are unchanged.
+
+The pin alone introduced eight direct hand-label disagreements on newly
+located functions. Lira preserves bare tuple returns as opaque return
+statements. Recognizer now records their spans as unknown outputs instead
+of dropping them. Branch-only or similarly weak orchestration evidence
+cannot establish a workflow when a return is opaque; explicit async
+coordination and visible call evidence remain available. On the five
+newly located `colorsys` functions, calculator and transformer are
+undecided and no role is supported. For `rgb_to_hls` and `rgb_to_hsv`,
+orchestrator moves from supported (pin alone) to undecided; their
+visible `max`/`min` calls remain in the profile. The final Python role
+counts are 29 same, 80 undecided on one side, and one existing direct
+disagreement (the `base64_decode` transformer). This is an evaluation
+of the reviewed examples, not evidence that all Python roles can now be inferred.
