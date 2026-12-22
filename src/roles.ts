@@ -18,6 +18,12 @@ export type Output =
   | 'call'
   | 'void'
   | 'unknown'
+// A construct an adapter kept without modeling it, such as Lira's opaque IR.
+// `calls` counts call sites that cannot be ruled out and `writes` whether a
+// write or throw cannot be ruled out, both outside nested callables.
+// `unread` means the construct could not be read at all: any number of calls
+// and a write or throw stay possible, whatever `calls` says.
+export type Opaque = { span: Span; syntax: string; calls: number; writes: boolean; unread?: true }
 export type Behavior = {
   async: boolean
   calls: { callee: string; span: Span; forwards: boolean; soleStatement: boolean; inCondition: boolean }[]
@@ -26,6 +32,8 @@ export type Behavior = {
   awaits: Span[]
   branches: Span[]
   outputs: { kind: Output; span: Span }[]
+  // Omitted when the adapter modeled every construct of the callable.
+  opaque?: Opaque[]
 }
 export const roles = [
   'formatter',
@@ -46,7 +54,8 @@ export function classifyRoles(
   profile: FormatterInput & { behavior: Behavior },
 ): [Decision, ...RoleDecision[]] {
   const formatter = classify(profile)
-  const { outputs, calls, throws, writes, branches, awaits } = profile.behavior
+  const { outputs, calls, throws, writes, branches, awaits, opaque = [] } = profile.behavior
+  const within = (outer: Span, inner: Span) => outer.start <= inner.start && outer.end >= inner.end
   const all = (...kinds: Output[]) => outputs.length > 0 && outputs.every((o) => kinds.includes(o.kind))
   const any = (...kinds: Output[]) => outputs.some((o) => kinds.includes(o.kind))
   const uncertain = any('call', 'unknown')
@@ -63,6 +72,17 @@ export function classifyRoles(
   const steps = calls.filter(
     (c) => !c.inCondition && !throws.some((t) => t.start <= c.span.start && t.end >= c.span.end),
   )
+  // Unmodeled constructs may hide effects. Visible evidence still decides:
+  // a visible write rejects a predicate whatever the opaque parts contain.
+  const hiddenWrite = opaque.some((o) => o.writes || o.unread)
+  const steering = opaque.filter((o) => !throws.some((t) => within(t, o.span)))
+  // An unread construct may hide any number of calls.
+  const hiddenCalls = steering.some((o) => o.unread)
+    ? Number.POSITIVE_INFINITY
+    : steering.reduce((n, o) => n + o.calls, 0)
+  const passThrough = outputs.every((o) => ['call', 'unknown', 'void'].includes(o.kind))
+  const mayDelegate =
+    hiddenCalls > 0 && plain && !branches.length && (forwards || (!calls.length && passThrough))
   const coordinating =
     steps.length >= 2 &&
     (awaits.length >= 2 ||
@@ -82,10 +102,10 @@ export function classifyRoles(
     against: string,
     spans = ranges,
     unknown = uncertain,
+    why = 'More information about the returned value or call contract is needed.',
   ): RoleDecision {
     const verdict = match ? 'supported' : unknown ? 'undecided' : 'rejected'
-    const missing =
-      verdict === 'undecided' ? ['More information about the returned value or call contract is needed.'] : []
+    const missing = verdict === 'undecided' ? [why] : []
     return {
       role,
       rule: role + '/v1',
@@ -100,11 +120,14 @@ export function classifyRoles(
     formatter,
     decide(
       'predicate',
-      boolean && plain,
+      boolean && plain && !hiddenWrite,
       'Returns a boolean condition without a visible write or throw.',
       'No consistent boolean test, or a write or throw was observed.',
       ranges,
-      uncertain && plain,
+      plain && (uncertain || (boolean && hiddenWrite)),
+      boolean && plain && hiddenWrite && !uncertain
+        ? 'An unmodeled construct could hide a write or throw.'
+        : undefined,
     ),
     decide(
       'validator',
@@ -140,11 +163,12 @@ export function classifyRoles(
     ),
     decide(
       'delegator',
-      forwards,
+      forwards && !hiddenCalls,
       'Forwards a single call without an observed transformation.',
       'No single unchanged forwarding call.',
       calls.map((c) => c.span),
-      false,
+      mayDelegate,
+      forwards ? 'An unmodeled construct could hide a second call.' : 'An unmodeled construct could hide the forwarded call.',
     ),
     decide(
       'transformer',
@@ -160,7 +184,8 @@ export function classifyRoles(
       'Coordinates multiple calls across steps, branches or awaits.',
       'No evidence of multiple coordinated operations.',
       steps.map((c) => c.span),
-      steps.length >= 2,
+      steps.length >= 2 || (hiddenCalls > 0 && steps.length + hiddenCalls >= 2),
+      steps.length >= 2 ? undefined : 'An unmodeled construct could hide coordinated calls.',
     ),
   ]
 }

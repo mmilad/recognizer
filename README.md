@@ -62,7 +62,7 @@ Each callable has a serializable **profile** and a **decisions** array. Each rul
 | Factory | Direct construction of a fresh value or callable | Fresh records may also be mappings |
 | Calculator | Arithmetic or a Math call | Numeric reductions can be opaque |
 | Delegator | One forwarded call | A wrapper may add implicit behavior |
-| Transformer | Mapping, formatting or a recognized conversion | Method names alone cannot prove semantics |
+| Transformer | Mapping, formatting or a recognized conversion on a known standard receiver | Method names alone never count |
 | Orchestrator | Multiple coordinated calls | Branches and nested calls require context |
 
 Roles overlap. A formatter can also be a transformer. The original formatter rule is intentionally conservative about unsupported expressions. No direct writes does not establish purity, and the absence of a matching pattern is only a rule result. Architectural placement and developer preferences remain separate from this experiment.
@@ -72,6 +72,30 @@ The profile describes direct syntax. A nested arrow gets its own profile and the
 **Limits** · Single .ts input, no imported files, standard library resolution or project settings. Syntax errors fail the run. Semantic diagnostics are not validated. Analysis covers explicit returns, direct parameter references and common direct accesses. Local aliases, indirect effects, captured outer parameters, complex destructuring and control-flow reachability are outside this prototype. Absence of a recorded access cannot prove a refactor safe. Utility classification, personalization and planned functions remain future experiments.
 
 See the [development plan](docs/plan.md) for role definitions, developer preferences, evaluation criteria and milestones.
+
+## Classify through Lira (experimental)
+
+[Lira](https://github.com/mmilad/lira) reads TypeScript, Python or Lira into one language-independent IR and reports facts about it: reads, writes, calls, forwarded arguments, binding links, expression types and source spans. `src/lira.ts` builds the same profiles from those facts, so the ten role rules work without the TypeScript checker and for any language Lira reads.
+
+```js
+import { analyzeWithLira } from './src/index.ts'
+
+const { results } = await analyzeWithLira({ from: 'py', source: 'def full_name(first: str, last: str) -> str:\n    return first + " " + last\n' })
+console.log(results[0].decisions.filter(d => d.verdict === 'supported').map(d => d.role))
+// ['formatter', 'transformer']
+```
+
+Use `from: 'ts'`, `'py'` or `'lira'`. TypeScript input sets Lira's `externals` option by default, so snippets may name types and functions defined elsewhere. `profilesFromLira(unit, facts)` takes Lira's JSON unit and facts documents directly and has no runtime dependency on Lira. Lira is pinned to a commit in package.json.
+
+Both adapters identify a callable as `name@start`, its name and the start offset of its span, so two callables with the same name stay distinct. A lexical arrow's receiver use is recorded in `receiverCaptures` of each enclosing callable up to the nearest ordinary one, in both adapters.
+
+Run `npm run compare:lira` to compare both adapters on the 156 catalog cases. The Lira profile must have the same ID as the TypeScript target, or the same name and an overlapping span. Missing, ambiguous and unreadable targets are counted separately and never replaced by a same-name guess. With these same rules, the old Lira pin `93d908a` located 150/156 targets and agreed on all ten verdicts in 126/156 cases. The new exact `91514bb` pin locates 153/156 and agrees on 132/156, with one direct opposite verdict (delegation through spread forwarding). This measures agreement, not accuracy. Python facts carry no binding links yet, so Python parameters are matched by name. Lira's Python reader models a `def` only when every parameter and the result are annotated and the definition contains no comment. Otherwise the whole definition stays opaque and yields no profile. Member calls such as `svc.test(x)` stay opaque text in Python.
+
+Opaque text appears as `behavior.opaque` with the number of call sites and whether a write or throw cannot be ruled out. String, template and regular expression literals and nested callable bodies are excluded. Opaque parameters are included, since a default value runs on each call. Text that is missing, in an unknown language or cannot be read to its end, such as an unterminated string, is marked `unread` and counts as any number of calls plus a possible write. Implicit effects that the visible profile ignores as well, such as getters, operator overloading and iteration protocols, are not counted. A structured Lira `await` on one direct call returns that call's result, as in the TypeScript adapter. An opaque `await` stays unknown. A predicate becomes undecided when opaque text could hide a write, a delegator when it could hide a second or the forwarded call, and an orchestrator when hidden calls could complete a workflow. A visible write, a second visible call or visible coordination still decides.
+
+Method names count only on a receiver of the matching standard type, known from a literal, a type annotation, a local type alias or a standard namespace that the source does not rebind. `rows.map(f)` on `rows: Row[]` is a collection map. `catalog.map(id)` on a lookup interface, `svc.test(x)` returning text and `svc.map(x)` on an unknown external are ordinary calls. `user.roles.includes(x)` on an unresolved `User` type is therefore no longer a predicate.
+
+See the [whole-file corpus review](docs/corpus-review.md) for real TypeScript and Python files with hand-judged roles. Run it with `npm run review:corpus`.
 
 ## The first question
 

@@ -1,0 +1,95 @@
+{
+  "format": "recognizer-corpus/v1",
+  "note": "Whole real source files, copied without changes. Labels are one reviewer's hand judgment made from reading the source, before any adapter output was seen. A role name means Yes, a leading ? means Unsure, an omitted role means No. Recognizer parses these files and never executes them.",
+  "sources": [
+    {
+      "file": "python/colorsys.py",
+      "from": "py",
+      "origin": "CPython 3.12.9, Lib/colorsys.py, copied from a local CPython 3.12.9 installation; upstream https://github.com/python/cpython/blob/v3.12.9/Lib/colorsys.py",
+      "license": "PSF License Version 2 with the BeOpen, CNRI and CWI terms CPython ships; full text in python/LICENSE, copyright notice in python/NOTICE",
+      "callables": [
+        {
+          "name": "rgb_to_yiq", "line": 40, "labels": "calculator transformer",
+          "evidence": "Three arithmetic assignments to locals, then returns the tuple (y, i, q). Converts a color between representations.",
+          "uncertainty": "The arithmetic sits in local assignments. The return expression only names locals, and local aliases are outside the profile, so a rule that reads return expressions cannot see the computation."
+        },
+        {
+          "name": "yiq_to_rgb", "line": 46, "labels": "calculator transformer",
+          "evidence": "Linear combination into locals, six if statements clamp each channel to [0, 1], returns the tuple (r, g, b). No writes outside locals, no throws.",
+          "uncertainty": "Same local-alias limit as rgb_to_yiq. The clamping reassigns locals, which an adapter may report as writes."
+        },
+        {
+          "name": "rgb_to_hls", "line": 75, "labels": "calculator transformer",
+          "evidence": "Calls the builtins max and min, divides and branches, returns a tuple from two return statements.",
+          "uncertainty": "max and min are arithmetic helpers, not coordinated workflow steps. Two distinct calls plus branches satisfy the orchestrator rule's structure, so an orchestrator Yes would be a false positive. The builtins could be rebound in other code; this file does not rebind them."
+        },
+        {
+          "name": "hls_to_rgb", "line": 99, "labels": "calculator transformer",
+          "evidence": "Branches on s and l, computes m1 and m2, returns a tuple of three calls to the module helper _v.",
+          "uncertainty": "Three calls to the same helper inside one tuple are one computation, not orchestration and not delegation. The rules only see calls, so calculator may stay undecided."
+        },
+        {
+          "name": "_v", "line": 109, "labels": "calculator",
+          "evidence": "Piecewise linear interpolation on hue. Two branches return arithmetic, two return the parameters m1 or m2 unchanged.",
+          "uncertainty": "The identity returns of m1 and m2 are part of the interpolation. A rule that requires every return to be arithmetic will not support calculator. Selector is No: returning a parameter unchanged is not a field selection."
+        },
+        {
+          "name": "rgb_to_hsv", "line": 125, "labels": "calculator transformer",
+          "evidence": "Like rgb_to_hls: max, min, division, branches, two tuple returns.",
+          "uncertainty": "Same orchestrator risk as rgb_to_hls."
+        },
+        {
+          "name": "hsv_to_rgb", "line": 145, "labels": "calculator transformer",
+          "evidence": "Calls int, computes p, q and t, then selects one of six tuples by sector. Falls off the end after the last if, which returns None in Python.",
+          "uncertainty": "The implicit None path is unreachable by the comment but not by syntax. An adapter that does not model fall-through sees only tuple returns."
+        }
+      ]
+    },
+    {
+      "file": "typescript/returns.ts",
+      "from": "ts",
+      "origin": "This repository, src/returns.ts at commit 5f0d9f08601e1e4acbedaf6ab42d8890fef202de (copied without changes)",
+      "license": "First-party code of this repository, same terms as the repository (no separate license file)",
+      "callables": [
+        {
+          "name": "span", "line": 4, "labels": "mapper transformer ?factory",
+          "evidence": "Returns a new record whose end field projects node.end and whose start field is the result of node.getStart().",
+          "uncertainty": "getStart is a method of an imported TypeScript type that the single-file analysis cannot resolve. A fresh record is also factory-like."
+        },
+        {
+          "name": "unwrap", "line": 8, "labels": "?selector",
+          "evidence": "A while loop peels parenthesized, as, non-null, satisfies and type-assertion wrappers by reassigning the parameter, then returns it.",
+          "uncertainty": "The loop selects a nested element, but loops are outside the rules and the reassignment reads as a write. Transformer is No: the value is not converted, only unwrapped."
+        },
+        {
+          "name": "literal", "line": 15, "labels": "predicate",
+          "evidence": "Returns a disjunction of ts.isLiteralExpression(node) and three kind comparisons. The declared return type is boolean.",
+          "uncertainty": "ts.isLiteralExpression is an external type guard. Its boolean result is known from the declared signature and the TypeScript API, not from a method name. With an unresolved import the TypeScript adapter cannot see either."
+        },
+        {
+          "name": "describeReturn", "line": 22, "labels": "factory",
+          "evidence": "Every return builds a fresh ReturnFact record from locals and literals. Calls unwrap, span, checker.getTypeAtLocation, inputOf and literal and branches on the results.",
+          "uncertainty": "The calls compute one classification; they are not independent workflow steps, so orchestrator is No by judgment while its structure may match the rule. Mapper is No: no record field projects an input field."
+        },
+        {
+          "name": "inputOf", "line": 30, "labels": "",
+          "evidence": "Nested function. Returns true, false, 'unknown' or a recursive result, and maps parts with itself.",
+          "uncertainty": "The three-valued result is not a boolean predicate. None of the ten roles fits."
+        }
+      ]
+    },
+    {
+      "file": "typescript/classifier.ts",
+      "from": "ts",
+      "origin": "This repository, src/classifier.ts at commit 5f0d9f08601e1e4acbedaf6ab42d8890fef202de (copied without changes)",
+      "license": "First-party code of this repository, same terms as the repository (no separate license file)",
+      "callables": [
+        {
+          "name": "classify", "line": 24, "labels": "validator ?factory",
+          "evidence": "Throws inside an if when the profile version is not 1, then accumulates spans and returns one of three fresh Decision records built with object spread.",
+          "uncertainty": "The throw guards a precondition, so validator fits by definition, though the main purpose is classification. The returned records use spread, which may be opaque to Lira."
+        }
+      ]
+    }
+  ]
+}
