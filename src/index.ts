@@ -1,7 +1,7 @@
 import { extractProfiles } from './adapter.ts'
 import { classifyRoles } from './roles.ts'
 export { classifyRoles, roles } from './roles.ts'
-export type { Role, RoleDecision, Behavior } from './roles.ts'
+export type { Role, RoleDecision, Behavior, Opaque } from './roles.ts'
 export { classify } from './classifier.ts'
 export { extractProfiles }
 export type { Profile } from './adapter.ts'
